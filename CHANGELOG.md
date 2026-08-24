@@ -2,6 +2,14 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.14] - 2026-08-24
+
+### Fixed
+
+- Flip no longer loses half the binder rings at the end: rings stay fully visible and fixed on the center axis above every page
+- Flipping paper is inset 2px from the hinge so it lands flush on the bottom sheet (no post-flip snap)
+- Windows exe metadata / AppUserModelId so the taskbar jump list shows LearnFlip instead of Electron
+
 ## [1.0.13] - 2026-08-24
 
 ### Fixed

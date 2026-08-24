@@ -294,7 +294,7 @@ export default function PresentationPage() {
         onPointerUp={onDragUp}
         role="presentation"
       >
-        <div className={`calendar-book${flipping ? ' is-flipping' : ''}`}>
+        <div className="calendar-book">
           <div className="paper-slot paper-slot-top">
             <div className="paper-sheet paper-under">
               {editing === 'term' ? (
@@ -356,18 +356,17 @@ export default function PresentationPage() {
           {flipping && (
             <div className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
               <div className="flip-face flip-face-front">
-                <div className="sheet-content">
-                  <FitText text={outgoingTerm} tone="term" />
-                </div>
-                <div className="flip-binder" aria-hidden="true">
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <span key={i} className="calendar-ring" />
-                  ))}
+                <div className="flip-paper">
+                  <div className="sheet-content">
+                    <FitText text={outgoingTerm} tone="term" />
+                  </div>
                 </div>
               </div>
-              <div className="flip-face flip-face-back flip-face-back-fill">
-                <div className="sheet-content">
-                  <FitText text={currentMeaning} tone="meaning" />
+              <div className="flip-face flip-face-back">
+                <div className="flip-paper">
+                  <div className="sheet-content">
+                    <FitText text={currentMeaning} tone="meaning" />
+                  </div>
                 </div>
               </div>
             </div>

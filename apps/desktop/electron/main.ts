@@ -31,6 +31,11 @@ let presentationSession: PresentationSession | null = null
 
 const isDev = !app.isPackaged
 
+// Must run before any BrowserWindow so Windows jump lists use LearnFlip, not Electron
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.learnflip.app')
+}
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
@@ -368,9 +373,6 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
-  if (process.platform === 'win32') {
-    app.setAppUserModelId('com.learnflip.app')
-  }
   Menu.setApplicationMenu(null)
   try {
     registerAppProtocol()

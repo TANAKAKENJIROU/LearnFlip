@@ -24,15 +24,40 @@ function findRcedit() {
 }
 
 export default async function afterPack(context) {
-  const exe = path.join(context.appOutDir, `${context.packager.appInfo.productName}.exe`)
+  const productName = context.packager.appInfo.productName
+  const exe = path.join(context.appOutDir, `${productName}.exe`)
   const ico = path.join(context.packager.projectDir, 'build/icon.ico')
   if (!fs.existsSync(exe) || !fs.existsSync(ico)) return
 
   const rcedit = findRcedit()
   if (!rcedit) {
-    console.warn('afterPack: rcedit-x64.exe not found; exe icon may stay default')
+    console.warn('afterPack: rcedit-x64.exe not found; exe branding may stay default')
     return
   }
-  execFileSync(rcedit, [exe, '--set-icon', ico])
-  console.log(`Applied LearnFlip icon to ${exe}`)
+
+  // Replace Electron defaults in PE resources (icon + jump-list / taskbar name)
+  execFileSync(rcedit, [
+    exe,
+    '--set-icon',
+    ico,
+    '--set-version-string',
+    'ProductName',
+    'LearnFlip',
+    '--set-version-string',
+    'FileDescription',
+    'LearnFlip',
+    '--set-version-string',
+    'InternalName',
+    'LearnFlip',
+    '--set-version-string',
+    'OriginalFilename',
+    'LearnFlip.exe',
+    '--set-version-string',
+    'CompanyName',
+    'TANAKAKENJIROU',
+    '--set-version-string',
+    'LegalCopyright',
+    'Copyright ? TANAKAKENJIROU',
+  ])
+  console.log(`Applied LearnFlip icon + version metadata to ${exe}`)
 }

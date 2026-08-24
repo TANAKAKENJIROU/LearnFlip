@@ -218,7 +218,7 @@ html.theme-dark .sheet-input {
   left: 0;
   right: 0;
   top: 0;
-  /* Exact top half; bottom edge = vertical center = ring axis */
+  /* Exact top half; hinge = vertical center = ring axis */
   height: 50%;
   transform-style: preserve-3d;
   transform-origin: 50% 100%;
@@ -228,7 +228,7 @@ html.theme-dark .sheet-input {
 }
 
 .flip-leaf.is-flipping {
-  animation: page-flip-down 1120ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: page-flip-down 1120ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 @keyframes page-flip-down {
@@ -246,45 +246,61 @@ html.theme-dark .sheet-input {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: visible;
+  background: transparent;
 }
 
 .flip-face-back {
   transform: rotateX(180deg);
 }
 
-/* Rings centered on the shared flip axis (50% of book height) */
-.calendar-binder-row,
-.flip-binder {
+/*
+ * Painted paper stops 2px short of the hinge so after a 180Åã turn around
+ * the center axis it lands exactly on the static bottom sheet (top: 2px).
+ * No extra "snap to align" step after the animation.
+ */
+.flip-paper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 2px;
+  overflow: hidden;
+}
+
+.flip-face-front .flip-paper {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.flip-face-back .flip-paper {
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+}
+
+html.theme-dark .flip-face-front .flip-paper {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+}
+
+html.theme-dark .flip-face-back .flip-paper {
+  background: linear-gradient(180deg, #1e3a5f 0%, #0f172a 100%);
+}
+
+/*
+ * Rings stay in one fixed place (vertical center), always above every page.
+ * Paper turns under the binder like a real calendar ? full rings remain
+ * visible for the entire flip, so nothing "loses a half" at the end.
+ */
+.calendar-binder-row {
   position: absolute;
   left: 1%;
   right: 1%;
+  top: 50%;
+  height: clamp(18px, 4%, 30px);
+  transform: translateY(-50%);
   display: flex;
   flex-direction: row;
   justify-content: space-evenly;
   align-items: center;
   pointer-events: none;
-}
-
-.calendar-binder-row {
-  top: 50%;
-  height: clamp(18px, 4%, 30px);
-  transform: translateY(-50%);
-  z-index: 12;
-}
-
-/* Top half of rings rides with the flipping leaf */
-.flip-binder {
-  bottom: 0;
-  height: clamp(18px, 4%, 30px);
-  transform: translateY(50%);
-  z-index: 13;
-  clip-path: inset(0 0 50% 0);
-}
-
-/* While flipping, the static row stays above pages but only shows its lower half. */
-.calendar-book.is-flipping .calendar-binder-row {
-  clip-path: inset(50% 0 0 0);
-  z-index: 12;
+  z-index: 20;
 }
 
 .calendar-ring {
