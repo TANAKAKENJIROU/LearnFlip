@@ -1,6 +1,6 @@
 {
   "name": "@learnflip/desktop",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "author": "TANAKAKENJIROU",

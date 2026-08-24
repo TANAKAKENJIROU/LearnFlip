@@ -2,6 +2,12 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.13] - 2026-08-24
+
+### Fixed
+
+- Flip axis is the exact vertical center (binder rings): top page and top half of the rings turn together and land flush on the bottom half
+
 ## [1.0.12] - 2026-08-24
 
 ### Fixed

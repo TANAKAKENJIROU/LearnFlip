@@ -26,7 +26,7 @@ Artifacts in `apps/desktop/release/`:
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **1.0.12** (desktop MVP)
+Current: **1.0.13** (desktop MVP)
 
 ## Features (0.2.0)
 

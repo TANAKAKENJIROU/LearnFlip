@@ -163,21 +163,10 @@ input {
 
 .paper-sheet {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset: 0;
   overflow: hidden;
 }
 
-/* Small visual gap around the ring axis; outer corners stay square */
-.paper-slot-top .paper-sheet {
-  top: 0;
-  bottom: 4px;
-}
-
-.paper-slot-bottom .paper-sheet {
-  top: 4px;
-  bottom: 0;
-}
 .paper-under,
 .flip-face-front {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
@@ -220,7 +209,7 @@ html.theme-dark .sheet-input {
   left: 0;
   right: 0;
   top: 0;
-  /* Top half of the whole book; bottom edge = binder rings */
+  /* Exact top half; bottom edge = vertical center = ring axis */
   height: 50%;
   transform-style: preserve-3d;
   transform-origin: 50% 100%;
@@ -247,27 +236,46 @@ html.theme-dark .sheet-input {
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .flip-face-back {
   transform: rotateX(180deg);
 }
 
-/* Rings sit on the exact center between the two pages */
-.calendar-binder-row {
+/* Rings centered on the shared flip axis (50% of book height) */
+.calendar-binder-row,
+.flip-binder {
   position: absolute;
   left: 1%;
   right: 1%;
-  top: 50%;
-  height: clamp(18px, 4%, 30px);
-  transform: translateY(-50%);
   display: flex;
   flex-direction: row;
   justify-content: space-evenly;
   align-items: center;
-  z-index: 8;
   pointer-events: none;
+}
+
+.calendar-binder-row {
+  top: 50%;
+  height: clamp(18px, 4%, 30px);
+  transform: translateY(-50%);
+  z-index: 8;
+}
+
+/* Top half of rings rides with the flipping leaf */
+.flip-binder {
+  bottom: 0;
+  height: clamp(18px, 4%, 30px);
+  transform: translateY(50%);
+  z-index: 4;
+  clip-path: inset(0 0 50% 0);
+}
+
+/* While flipping, static rings keep only the bottom half so halves meet on the axis */
+.calendar-book.is-flipping .calendar-binder-row {
+  clip-path: inset(50% 0 0 0);
+  z-index: 1;
 }
 
 .calendar-ring {
