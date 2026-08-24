@@ -2,6 +2,20 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.7] - 2026-08-24
+
+### Fixed
+
+- Cover image replace now writes a new file path so thumbnails refresh
+- Modal close button encoding (SVG icon instead of broken Å~)
+
+### Changed
+
+- Presentation is square (1:1), resizable with locked aspect ratio
+- Only floating paper sheets + spiral rings (no backdrop overlay)
+- Top sheet flips downward like turning a paper page
+- More binder rings along the full spine height
+
 ## [1.0.6] - 2026-08-24
 
 ### Changed

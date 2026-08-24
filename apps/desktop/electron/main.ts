@@ -107,16 +107,21 @@ function createPresentationWindow() {
     return
   }
 
+  const size = 720
   presentationWindow = new BrowserWindow({
-    width: 900,
-    height: 700,
-    minWidth: 480,
-    minHeight: 400,
+    width: size,
+    height: size,
+    minWidth: 420,
+    minHeight: 420,
     title: 'LearnFlip',
     icon: getAppIcon(),
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
+    frame: false,
+    resizable: true,
+    maximizable: false,
+    fullscreenable: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: getPreloadPath(),
@@ -127,6 +132,7 @@ function createPresentationWindow() {
     },
   })
 
+  presentationWindow.setAspectRatio(1)
   loadRenderer(presentationWindow, '/presentation')
   presentationWindow.on('closed', () => {
     presentationWindow = null

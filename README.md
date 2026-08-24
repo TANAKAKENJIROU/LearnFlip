@@ -21,7 +21,7 @@ pnpm --filter @learnflip/desktop package   # Windows installer
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **1.0.6** (desktop MVP)
+Current: **1.0.7** (desktop MVP)
 
 ## Features (0.2.0)
 

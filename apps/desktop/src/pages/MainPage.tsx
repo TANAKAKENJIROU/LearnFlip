@@ -262,7 +262,7 @@ function DeckRow({
     <div className="flex items-center gap-3 bg-white border rounded-xl p-3 hover:shadow-sm">
       <input type="checkbox" checked={checked} onChange={onToggle} className="w-4 h-4 accent-primary" />
       <div className="w-16 h-10 rounded bg-gray-100 overflow-hidden flex-shrink-0">
-        <CoverThumb path={deck.cover_path} />
+        <CoverThumb key={deck.cover_path ?? 'empty'} path={deck.cover_path} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{deck.name}</div>

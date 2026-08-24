@@ -12,8 +12,9 @@ export default function PresentationPage() {
   const [card, setCard] = useState<{ entryId: string; term: string; meaning: string } | null>(
     null,
   )
-  const [flipKey, setFlipKey] = useState(0)
-  const [flipping, setFlipping] = useState(false)
+  const [displayTerm, setDisplayTerm] = useState('')
+  const [displayMeaning, setDisplayMeaning] = useState('')
+  const [flipPhase, setFlipPhase] = useState<'idle' | 'out' | 'in'>('idle')
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
   const wasRunningRef = useRef(false)
@@ -29,6 +30,14 @@ export default function PresentationPage() {
   }, [])
 
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') void api.presentation.close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
     const controller = controllerRef.current
 
     void api.presentation.getSession().then((session: Session | null) => {
@@ -37,17 +46,22 @@ export default function PresentationPage() {
     })
 
     const offCard = controller.onCardChange((c) => {
+      const next = { ...c, entryId: c.entryId }
       if (firstCardRef.current) {
         firstCardRef.current = false
-        setCard({ ...c, entryId: c.entryId })
+        setCard(next)
+        setDisplayTerm(next.term)
+        setDisplayMeaning(next.meaning)
         return
       }
-      setFlipping(true)
+      setFlipPhase('out')
       window.setTimeout(() => {
-        setCard({ ...c, entryId: c.entryId })
-        setFlipKey((k) => k + 1)
-        setFlipping(false)
-      }, 280)
+        setCard(next)
+        setDisplayTerm(next.term)
+        setDisplayMeaning(next.meaning)
+        setFlipPhase('in')
+        window.setTimeout(() => setFlipPhase('idle'), 420)
+      }, 320)
     })
     const offState = controller.onStateChange(() => {})
 
@@ -59,7 +73,7 @@ export default function PresentationPage() {
   }, [])
 
   const handleAreaClick = () => {
-    if (editing || flipping) return
+    if (editing || flipPhase !== 'idle') return
     controllerRef.current.toggle()
   }
 
@@ -68,7 +82,7 @@ export default function PresentationPage() {
     wasRunningRef.current = controllerRef.current.getState() === 'running'
     controllerRef.current.pause()
     setEditing(field)
-    setDraft(field === 'term' ? card.term : card.meaning)
+    setDraft(field === 'term' ? displayTerm : displayMeaning)
   }
 
   const commitEdit = async () => {
@@ -82,6 +96,8 @@ export default function PresentationPage() {
     await api.entries.update(card.entryId, patch)
     controllerRef.current.updateCurrentCard(patch)
     setCard((c) => (c ? { ...c, ...patch } : c))
+    if (patch.term) setDisplayTerm(patch.term)
+    if (patch.meaning) setDisplayMeaning(patch.meaning)
     setEditing(null)
     if (wasRunningRef.current) controllerRef.current.resume()
   }
@@ -99,104 +115,73 @@ export default function PresentationPage() {
   }
 
   if (!card) {
-    return <div className="h-screen bg-transparent" />
+    return <div className="h-screen w-screen bg-transparent" />
   }
+
+  const topFlipClass =
+    flipPhase === 'out' ? 'sheet-flip-out' : flipPhase === 'in' ? 'sheet-flip-in' : ''
 
   return (
     <div
-      className="h-screen w-screen presentation-backdrop flex items-center justify-center p-5 md:p-8 select-none cursor-pointer"
+      className="h-screen w-screen bg-transparent flex items-center justify-center select-none cursor-pointer"
       onClick={handleAreaClick}
       role="presentation"
     >
-      <div className="calendar-book w-full max-w-3xl h-[min(92vh,820px)] flex flex-col">
-        <PaperSheet
-          key={`term-${flipKey}`}
-          value={editing === 'term' ? draft : card.term}
-          editing={editing === 'term'}
-          variant="top"
-          flipping={flipping}
-          onDoubleClick={(e) => {
-            e.stopPropagation()
-            startEdit('term')
-          }}
-          onChange={setDraft}
-          onKeyDown={onKeyDown}
-        />
+      <div className="calendar-float w-[92%] h-[92%] max-w-[920px] max-h-[920px] aspect-square">
+        <div className="calendar-spine" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, i) => (
+            <span key={i} className="calendar-ring" />
+          ))}
+        </div>
 
-        <BinderRings />
+        <div className="calendar-pages">
+          <div className={`paper-sheet paper-top ${topFlipClass}`}>
+            {editing === 'term' ? (
+              <textarea
+                className="w-full h-full text-4xl md:text-5xl font-semibold text-center bg-transparent resize-none focus:outline-none text-gray-900 p-4"
+                value={draft}
+                autoFocus
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={onKeyDown}
+              />
+            ) : (
+              <div
+                className="w-full h-full flex items-center justify-center p-5"
+                onDoubleClick={(e) => {
+                  e.stopPropagation()
+                  startEdit('term')
+                }}
+              >
+                <FitText text={displayTerm} tone="dark" />
+              </div>
+            )}
+          </div>
 
-        <PaperSheet
-          key={`meaning-${flipKey}`}
-          value={editing === 'meaning' ? draft : card.meaning}
-          editing={editing === 'meaning'}
-          variant="bottom"
-          flipping={flipping}
-          onDoubleClick={(e) => {
-            e.stopPropagation()
-            startEdit('meaning')
-          }}
-          onChange={setDraft}
-          onKeyDown={onKeyDown}
-        />
+          <div className="paper-sheet paper-bottom">
+            {editing === 'meaning' ? (
+              <textarea
+                className="w-full h-full text-4xl md:text-5xl font-semibold text-center bg-transparent resize-none focus:outline-none text-blue-900 p-4"
+                value={draft}
+                autoFocus
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={onKeyDown}
+              />
+            ) : (
+              <div
+                className="w-full h-full flex items-center justify-center p-5"
+                onDoubleClick={(e) => {
+                  e.stopPropagation()
+                  startEdit('meaning')
+                }}
+              >
+                <FitText text={displayMeaning} tone="blue" />
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-    </div>
-  )
-}
-
-function BinderRings() {
-  return (
-    <div className="calendar-binder" aria-hidden="true">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <span key={i} className="calendar-ring" />
-      ))}
-    </div>
-  )
-}
-
-function PaperSheet({
-  value,
-  editing,
-  variant,
-  flipping,
-  onDoubleClick,
-  onChange,
-  onKeyDown,
-}: {
-  value: string
-  editing: boolean
-  variant: 'top' | 'bottom'
-  flipping: boolean
-  onDoubleClick: (e: React.MouseEvent) => void
-  onChange: (v: string) => void
-  onKeyDown: (e: React.KeyboardEvent) => void
-}) {
-  const sheetClass =
-    variant === 'top'
-      ? 'calendar-sheet calendar-sheet-top'
-      : 'calendar-sheet calendar-sheet-bottom'
-  const flipClass = flipping
-    ? variant === 'top'
-      ? 'is-flipping-out'
-      : 'is-flipping-out-delayed'
-    : 'is-flipping-in'
-
-  return (
-    <div
-      className={`${sheetClass} ${flipClass} flex-1 flex items-center justify-center p-6 md:p-8`}
-      onDoubleClick={onDoubleClick}
-    >
-      {editing ? (
-        <textarea
-          className="w-full h-full text-4xl md:text-6xl font-semibold text-center bg-transparent resize-none focus:outline-none text-gray-900"
-          value={value}
-          autoFocus
-          onClick={(e) => e.stopPropagation()}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={onKeyDown}
-        />
-      ) : (
-        <FitText text={value} tone={variant === 'bottom' ? 'blue' : 'dark'} />
-      )}
     </div>
   )
 }
@@ -208,11 +193,11 @@ function FitText({ text, tone }: { text: string; tone: 'dark' | 'blue' }) {
     const el = ref.current
     const parent = el?.parentElement
     if (!el || !parent) return
-    let size = Math.min(112, Math.floor(parent.clientHeight * 0.42))
+    let size = Math.min(96, Math.floor(parent.clientHeight * 0.38))
     el.style.fontSize = `${size}px`
     while (
-      size > 20 &&
-      (el.scrollHeight > parent.clientHeight - 16 || el.scrollWidth > parent.clientWidth - 16)
+      size > 18 &&
+      (el.scrollHeight > parent.clientHeight - 12 || el.scrollWidth > parent.clientWidth - 12)
     ) {
       size -= 2
       el.style.fontSize = `${size}px`

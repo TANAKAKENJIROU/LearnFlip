@@ -336,7 +336,18 @@ export class DatabaseService {
   saveCoverFromFile(deckId: string, sourcePath: string): string {
     const dir = path.join(this.mediaDir, deckId)
     fs.mkdirSync(dir, { recursive: true })
-    const dest = path.join(dir, 'cover.jpg')
+    const ext = path.extname(sourcePath).toLowerCase()
+    const safeExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext) ? ext : '.jpg'
+    for (const name of fs.readdirSync(dir)) {
+      if (name.startsWith('cover')) {
+        try {
+          fs.unlinkSync(path.join(dir, name))
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    const dest = path.join(dir, `cover-${Date.now()}${safeExt}`)
     fs.copyFileSync(sourcePath, dest)
     this.updateDeck(deckId, { cover_path: dest })
     return dest

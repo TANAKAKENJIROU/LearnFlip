@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { DeckRow, EntryRow, DeckWithStats } from '../types'
 import InlineText from './InlineText'
 import CoverThumb from './CoverThumb'
-import { EyeOpenIcon, EyeClosedIcon } from './Icons'
+import { EyeOpenIcon, EyeClosedIcon, CloseIcon } from './Icons'
 
 export default function DeckEditorModal({
   deckId,
@@ -63,14 +63,19 @@ export default function DeckEditorModal({
       <div className="bg-white rounded-2xl w-full max-w-2xl p-6 shadow-xl max-h-[90vh] overflow-auto">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-semibold">{t('app.edit')}</h2>
-          <button type="button" onClick={onClose} className="text-gray-500 text-xl leading-none">
-            Å~
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-800 p-1"
+            aria-label="Close"
+          >
+            <CloseIcon />
           </button>
         </div>
 
         <div className="flex gap-4 mb-4">
           <div className="w-32 h-20 rounded-lg bg-gray-100 overflow-hidden">
-            <CoverThumb path={deck?.cover_path ?? null} />
+            <CoverThumb key={deck?.cover_path ?? 'empty'} path={deck?.cover_path ?? null} />
           </div>
           <button
             type="button"
