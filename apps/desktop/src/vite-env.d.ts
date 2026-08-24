@@ -9,6 +9,7 @@ declare global {
       settings: {
         getAll: () => Promise<AppSettings>
         set: (key: string, value: unknown) => Promise<void>
+        onChanged: (cb: (payload: { key: string; value: unknown }) => void) => () => void
       }
       decks: {
         list: () => Promise<DeckWithStats[]>
@@ -47,8 +48,10 @@ declare global {
         onReady: (cb: () => void) => () => void
       }
       window: {
-        moveBy: (dx: number, dy: number) => Promise<void>
-        resizeBy: (edge: string, dx: number, dy: number) => Promise<void>
+        dragStart: () => void
+        dragTo: () => void
+        dragEnd: () => void
+        resizeBy: (edge: string, dx: number, dy: number) => void
       }
       media: {
         toDataUrl: (filePath: string) => Promise<string | null>

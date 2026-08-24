@@ -4,6 +4,11 @@ const api = {
   settings: {
     getAll: () => ipcRenderer.invoke('settings:getAll'),
     set: (key: string, value: unknown) => ipcRenderer.invoke('settings:set', key, value),
+    onChanged: (cb: (payload: { key: string; value: unknown }) => void) => {
+      const handler = (_event: unknown, payload: { key: string; value: unknown }) => cb(payload)
+      ipcRenderer.on('settings:changed', handler)
+      return () => ipcRenderer.removeListener('settings:changed', handler)
+    },
   },
   decks: {
     list: () => ipcRenderer.invoke('decks:list'),
@@ -61,9 +66,10 @@ const api = {
     },
   },
   window: {
-    moveBy: (dx: number, dy: number) => ipcRenderer.invoke('window:moveBy', dx, dy),
-    resizeBy: (edge: string, dx: number, dy: number) =>
-      ipcRenderer.invoke('window:resizeBy', edge, dx, dy),
+    dragStart: () => ipcRenderer.send('window:dragStart'),
+    dragTo: () => ipcRenderer.send('window:dragTo'),
+    dragEnd: () => ipcRenderer.send('window:dragEnd'),
+    resizeBy: (edge: string, dx: number, dy: number) => ipcRenderer.send('window:resizeBy', edge, dx, dy),
   },
   media: {
     toDataUrl: (filePath: string) => ipcRenderer.invoke('media:toDataUrl', filePath) as Promise<string | null>,

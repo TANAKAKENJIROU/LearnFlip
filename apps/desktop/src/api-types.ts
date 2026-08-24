@@ -6,6 +6,7 @@ export interface AppSettings {
   flipAnimation: boolean
   presentationFontScale: number
   showProgressInPresentation: boolean
+  uiTheme: 'light' | 'dark'
 }
 
 export interface PresentationSession {
