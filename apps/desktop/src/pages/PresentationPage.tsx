@@ -7,19 +7,25 @@ interface Session {
 }
 
 type Card = { entryId: string; term: string; meaning: string }
+type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
 export default function PresentationPage() {
   const api = window.learnflip
   const controllerRef = useRef(new PlaybackController())
   const [card, setCard] = useState<Card | null>(null)
-  const [flipFront, setFlipFront] = useState('')
-  const [flipBack, setFlipBack] = useState('')
-  const [bottomText, setBottomText] = useState('')
+  const [currentTerm, setCurrentTerm] = useState('')
+  const [currentMeaning, setCurrentMeaning] = useState('')
+  const [outgoingTerm, setOutgoingTerm] = useState('')
+  const [outgoingMeaning, setOutgoingMeaning] = useState('')
   const [flipping, setFlipping] = useState(false)
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
   const wasRunningRef = useRef(false)
   const firstCardRef = useRef(true)
+  const flippingRef = useRef(false)
+  const pendingRef = useRef<Card | null>(null)
+  const currentRef = useRef<Card | null>(null)
+  const resizeRef = useRef<{ edge: ResizeEdge; x: number; y: number } | null>(null)
   const dragRef = useRef<{ active: boolean; moved: boolean; x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -49,61 +55,157 @@ export default function PresentationPage() {
   useEffect(() => {
     const controller = controllerRef.current
 
+    const showSilent = (next: Card) => {
+      currentRef.current = next
+      setCard(next)
+      setCurrentTerm(next.term)
+      setCurrentMeaning(next.meaning)
+    }
+
+    const startFlip = (next: Card) => {
+      const prev = currentRef.current
+      if (!prev) {
+        showSilent(next)
+        return
+      }
+      flippingRef.current = true
+      setOutgoingTerm(prev.term)
+      setOutgoingMeaning(prev.meaning)
+      showSilent(next)
+      setFlipping(true)
+    }
+
+    const applyIncoming = (next: Card) => {
+      if (firstCardRef.current) {
+        firstCardRef.current = false
+        showSilent(next)
+        return
+      }
+      const prev = currentRef.current
+      if (prev && prev.entryId === next.entryId) {
+        showSilent(next)
+        return
+      }
+      if (flippingRef.current) {
+        pendingRef.current = next
+        return
+      }
+      startFlip(next)
+    }
+
     void api.presentation.getSession().then((session: Session | null) => {
       if (!session?.cards?.length) return
       controller.start(session.cards, session.intervalMs)
     })
 
     const offCard = controller.onCardChange((c) => {
-      const next: Card = { ...c, entryId: c.entryId }
-      if (firstCardRef.current) {
-        firstCardRef.current = false
-        setCard(next)
-        setFlipFront(next.term)
-        setFlipBack(next.meaning)
-        setBottomText(next.meaning)
-        return
-      }
-      setFlipping(true)
-      window.setTimeout(() => {
-        setCard(next)
-        setFlipFront(next.term)
-        setFlipBack(next.meaning)
-        setBottomText(next.meaning)
-        setFlipping(false)
-      }, 580)
+      applyIncoming({ ...c, entryId: c.entryId })
     })
     const offState = controller.onStateChange(() => {})
+    const offUpdated = api.presentation.onUpdated((session) => {
+      if (!session) return
+      if (typeof session.intervalMs === 'number') {
+        controller.setIntervalMs(session.intervalMs)
+      }
+      if (session.cards?.length) {
+        controller.replacePlaylist(session.cards)
+      }
+    })
 
     return () => {
       offCard()
       offState()
+      offUpdated()
       controller.stop()
     }
   }, [])
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  const finishFlip = () => {
+    flippingRef.current = false
+    setFlipping(false)
+    const queued = pendingRef.current
+    pendingRef.current = null
+    if (queued) {
+      requestAnimationFrame(() => {
+        const prev = currentRef.current
+        if (!prev || prev.entryId === queued.entryId) {
+          currentRef.current = queued
+          setCard(queued)
+          setCurrentTerm(queued.term)
+          setCurrentMeaning(queued.meaning)
+          return
+        }
+        flippingRef.current = true
+        setOutgoingTerm(prev.term)
+        setOutgoingMeaning(prev.meaning)
+        currentRef.current = queued
+        setCard(queued)
+        setCurrentTerm(queued.term)
+        setCurrentMeaning(queued.meaning)
+        setFlipping(true)
+      })
+    }
+  }
+
+  const onDragDown = (e: React.PointerEvent) => {
     if (editing || e.button !== 0) return
+    if ((e.target as HTMLElement).closest('.resize-handle')) return
+    if ((e.target as HTMLElement).closest('textarea')) return
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     dragRef.current = { active: true, moved: false, x: e.screenX, y: e.screenY }
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onDragMove = (e: React.PointerEvent) => {
     const d = dragRef.current
     if (!d?.active) return
     const dx = e.screenX - d.x
     const dy = e.screenY - d.y
-    if (!d.moved && Math.hypot(dx, dy) < 4) return
+    if (!d.moved && Math.hypot(dx, dy) < 5) return
     d.moved = true
     d.x = e.screenX
     d.y = e.screenY
     void api.window.moveBy(dx, dy)
   }
 
-  const onPointerUp = () => {
+  const onDragUp = (e: React.PointerEvent) => {
     const d = dragRef.current
     dragRef.current = null
+    try {
+      ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
+    } catch {
+      /* already released */
+    }
     if (!d || d.moved || editing || flipping) return
     controllerRef.current.toggle()
+  }
+
+  const onResizeDown = (edge: ResizeEdge, e: React.PointerEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragRef.current = null
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    resizeRef.current = { edge, x: e.screenX, y: e.screenY }
+  }
+
+  const onResizeMove = (e: React.PointerEvent) => {
+    const r = resizeRef.current
+    if (!r) return
+    const dx = e.screenX - r.x
+    const dy = e.screenY - r.y
+    if (dx === 0 && dy === 0) return
+    r.x = e.screenX
+    r.y = e.screenY
+    void api.window.resizeBy(r.edge, dx, dy)
+  }
+
+  const onResizeUp = (e: React.PointerEvent) => {
+    if (!resizeRef.current) return
+    resizeRef.current = null
+    try {
+      ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
+    } catch {
+      /* already released */
+    }
   }
 
   const startEdit = (field: 'term' | 'meaning') => {
@@ -111,7 +213,7 @@ export default function PresentationPage() {
     wasRunningRef.current = controllerRef.current.getState() === 'running'
     controllerRef.current.pause()
     setEditing(field)
-    setDraft(field === 'term' ? flipFront : bottomText)
+    setDraft(field === 'term' ? currentTerm : currentMeaning)
   }
 
   const commitEdit = async () => {
@@ -123,12 +225,6 @@ export default function PresentationPage() {
     }
     await api.entries.update(card.entryId, patch)
     controllerRef.current.updateCurrentCard(patch)
-    setCard((c) => (c ? { ...c, ...patch } : c))
-    if (patch.term) setFlipFront(patch.term)
-    if (patch.meaning) {
-      setFlipBack(patch.meaning)
-      setBottomText(patch.meaning)
-    }
     setEditing(null)
     if (wasRunningRef.current) controllerRef.current.resume()
   }
@@ -141,26 +237,49 @@ export default function PresentationPage() {
     if (e.key === 'Escape') setEditing(null)
   }
 
+  const edges: ResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
   if (!card) {
-    return <div className="h-screen w-screen bg-transparent" />
+    return (
+      <div className="h-screen w-screen bg-transparent presentation-frame">
+        {edges.map((edge) => (
+          <div
+            key={edge}
+            className={`resize-handle resize-${edge}`}
+            onPointerDown={(e) => onResizeDown(edge, e)}
+            onPointerMove={onResizeMove}
+            onPointerUp={onResizeUp}
+          />
+        ))}
+      </div>
+    )
   }
 
   return (
-    <div
-      className="h-screen w-screen bg-transparent flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerLeave={onPointerUp}
-      role="presentation"
-    >
-      <div className="calendar-book">
-        <div className="paper-slot paper-slot-top">
-          <div className={`flip-leaf ${flipping ? 'is-flipping' : ''}`}>
-            <div className="flip-face flip-face-front">
+    <div className="h-screen w-screen bg-transparent presentation-frame">
+      {edges.map((edge) => (
+        <div
+          key={edge}
+          className={`resize-handle resize-${edge}`}
+          onPointerDown={(e) => onResizeDown(edge, e)}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeUp}
+        />
+      ))}
+
+      <div
+        className="presentation-drag h-full w-full flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
+        onPointerDown={onDragDown}
+        onPointerMove={onDragMove}
+        onPointerUp={onDragUp}
+        role="presentation"
+      >
+        <div className="calendar-book">
+          <div className="paper-slot paper-slot-top">
+            <div className="paper-under">
               {editing === 'term' ? (
                 <textarea
-                  className="sheet-input"
+                  className="sheet-input presentation-nodrag"
                   value={draft}
                   autoFocus
                   onClick={(e) => e.stopPropagation()}
@@ -176,47 +295,56 @@ export default function PresentationPage() {
                     startEdit('term')
                   }}
                 >
-                  <FitText text={flipFront} tone="dark" />
+                  <FitText text={currentTerm} tone="dark" />
                 </div>
               )}
             </div>
-            <div className="flip-face flip-face-back">
-              <div className="sheet-content">
-                <FitText text={flipBack} tone="blue" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="calendar-binder-row" aria-hidden="true">
-          {Array.from({ length: 14 }, (_, i) => (
-            <span key={i} className="calendar-ring" />
-          ))}
-        </div>
-
-        <div className="paper-slot paper-slot-bottom">
-          <div className="paper-sheet paper-bottom-static">
-            {editing === 'meaning' ? (
-              <textarea
-                className="sheet-input text-blue-900"
-                value={draft}
-                autoFocus
-                onClick={(e) => e.stopPropagation()}
-                onPointerDown={(e) => e.stopPropagation()}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={onKeyDown}
-              />
-            ) : (
-              <div
-                className="sheet-content"
-                onDoubleClick={(e) => {
-                  e.stopPropagation()
-                  startEdit('meaning')
-                }}
-              >
-                <FitText text={bottomText} tone="blue" />
+            {flipping && (
+              <div className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
+                <div className="flip-face flip-face-front">
+                  <div className="sheet-content">
+                    <FitText text={outgoingTerm} tone="dark" />
+                  </div>
+                </div>
+                <div className="flip-face flip-face-back">
+                  <div className="sheet-content">
+                    <FitText text={outgoingMeaning} tone="blue" />
+                  </div>
+                </div>
               </div>
             )}
+          </div>
+
+          <div className="calendar-binder-row" aria-hidden="true">
+            {Array.from({ length: 14 }, (_, i) => (
+              <span key={i} className="calendar-ring" />
+            ))}
+          </div>
+
+          <div className="paper-slot paper-slot-bottom">
+            <div className="paper-bottom-static">
+              {editing === 'meaning' ? (
+                <textarea
+                  className="sheet-input text-blue-900 presentation-nodrag"
+                  value={draft}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKeyDown}
+                />
+              ) : (
+                <div
+                  className="sheet-content"
+                  onDoubleClick={(e) => {
+                    e.stopPropagation()
+                    startEdit('meaning')
+                  }}
+                >
+                  <FitText text={currentMeaning} tone="blue" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

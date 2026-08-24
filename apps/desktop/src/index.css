@@ -19,7 +19,81 @@ body.presentation-mode #root {
   background: transparent !important;
 }
 
-/* Full-window floating calendar; content scales with frame */
+.presentation-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.presentation-nodrag,
+.resize-handle,
+textarea,
+input {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.resize-handle {
+  position: absolute;
+  z-index: 50;
+}
+
+.resize-n {
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.resize-s {
+  bottom: 0;
+  left: 10px;
+  right: 10px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.resize-e {
+  top: 10px;
+  right: 0;
+  bottom: 10px;
+  width: 8px;
+  cursor: ew-resize;
+}
+.resize-w {
+  top: 10px;
+  left: 0;
+  bottom: 10px;
+  width: 8px;
+  cursor: ew-resize;
+}
+.resize-ne {
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+.resize-nw {
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.resize-se {
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.resize-sw {
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+
 .calendar-book {
   width: 92%;
   height: 92%;
@@ -42,27 +116,36 @@ body.presentation-mode #root {
   z-index: 1;
 }
 
+.paper-under {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  overflow: hidden;
+  box-shadow:
+    0 14px 32px rgba(15, 23, 42, 0.25),
+    0 3px 8px rgba(15, 23, 42, 0.14);
+}
+
 .flip-leaf {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
   transform-origin: center bottom;
+  will-change: transform;
+  pointer-events: none;
 }
 
 .flip-leaf.is-flipping {
-  animation: page-flip-down 580ms cubic-bezier(0.4, 0.05, 0.2, 1) forwards;
-}
-
-.flip-leaf:not(.is-flipping) {
-  transform: rotateX(0deg);
-  transition: none;
+  animation: page-flip-down 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes page-flip-down {
-  0% {
+  from {
     transform: rotateX(0deg);
   }
-  100% {
+  to {
     transform: rotateX(-180deg);
   }
 }
@@ -71,6 +154,7 @@ body.presentation-mode #root {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   border-radius: 14px;
   border: 1px solid rgba(148, 163, 184, 0.5);
   overflow: hidden;
@@ -100,14 +184,13 @@ body.presentation-mode #root {
     0 3px 8px rgba(15, 23, 42, 0.12);
 }
 
-/* Horizontal rings across the page divider */
 .calendar-binder-row {
   display: flex;
   flex-direction: row;
   justify-content: space-evenly;
   align-items: center;
   height: clamp(22px, 4.2%, 34px);
-  margin: -4px 2% ;
+  margin: -4px 2%;
   z-index: 5;
   position: relative;
 }
@@ -117,8 +200,7 @@ body.presentation-mode #root {
   height: clamp(20px, 3.2%, 30px);
   border-radius: 999px;
   border: 2.5px solid #64748b;
-  background:
-    radial-gradient(circle at 32% 28%, #f1f5f9 0%, #94a3b8 42%, #475569 100%);
+  background: radial-gradient(circle at 32% 28%, #f1f5f9 0%, #94a3b8 42%, #475569 100%);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.75),
     0 1px 3px rgba(15, 23, 42, 0.35);
@@ -150,6 +232,6 @@ body.presentation-mode #root {
 
 @media (prefers-reduced-motion: reduce) {
   .flip-leaf.is-flipping {
-    animation: none !important;
+    animation-duration: 1ms !important;
   }
 }

@@ -2,6 +2,14 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.9] - 2026-08-24
+
+### Changed
+
+- Page flip is continuous: the next card appears under the turning sheet instead of popping in after the animation
+- Presentation window keeps its size while dragging; only the 8 window edges/corners resize
+- Interval and card content can be updated from the main window while playback is running
+
 ## [1.0.8] - 2026-08-24
 
 ### Added

@@ -61,6 +61,46 @@ describe('PlaybackController', () => {
     expect(seen).toEqual(['one', 'two'])
     pc.stop()
   })
+
+  it('applies a new interval without resetting the card', () => {
+    vi.useFakeTimers()
+    const pc = new PlaybackController()
+    const seen: string[] = []
+    pc.onCardChange((c) => seen.push(c.term))
+    pc.start(
+      [
+        { entryId: '1', term: 'one', meaning: '1' },
+        { entryId: '2', term: 'two', meaning: '2' },
+      ],
+      1000,
+    )
+    pc.setIntervalMs(500)
+    vi.advanceTimersByTime(499)
+    expect(seen).toEqual(['one'])
+    vi.advanceTimersByTime(1)
+    expect(seen).toEqual(['one', 'two'])
+    pc.stop()
+  })
+
+  it('keeps the current entry when the playlist is replaced', () => {
+    const pc = new PlaybackController()
+    const seen: string[] = []
+    pc.onCardChange((c) => seen.push(`${c.term}:${c.meaning}`))
+    pc.start(
+      [
+        { entryId: '1', term: 'one', meaning: '1' },
+        { entryId: '2', term: 'two', meaning: '2' },
+      ],
+      60_000,
+    )
+    pc.replacePlaylist([
+      { entryId: '1', term: 'one', meaning: 'uno' },
+      { entryId: '2', term: 'two', meaning: '2' },
+    ])
+    expect(pc.getCurrentCard()?.meaning).toBe('uno')
+    expect(seen).toEqual(['one:1', 'one:uno'])
+    pc.stop()
+  })
 })
 
 describe('clampIntervalMs', () => {

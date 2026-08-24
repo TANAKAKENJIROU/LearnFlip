@@ -37,8 +37,10 @@ declare global {
       presentation: {
         open: (session: PresentationSession) => Promise<void>
         getSession: () => Promise<PresentationSession | null>
+        update: (patch: Partial<PresentationSession>) => Promise<boolean>
         close: () => Promise<void>
         onClosed: (cb: () => void) => () => void
+        onUpdated: (cb: (session: PresentationSession) => void) => () => void
       }
       app: {
         getVersion: () => Promise<string>
@@ -46,6 +48,7 @@ declare global {
       }
       window: {
         moveBy: (dx: number, dy: number) => Promise<void>
+        resizeBy: (edge: string, dx: number, dy: number) => Promise<void>
       }
       media: {
         toDataUrl: (filePath: string) => Promise<string | null>

@@ -39,11 +39,17 @@ const api = {
   presentation: {
     open: (session: unknown) => ipcRenderer.invoke('presentation:open', session),
     getSession: () => ipcRenderer.invoke('presentation:getSession'),
+    update: (patch: unknown) => ipcRenderer.invoke('presentation:update', patch),
     close: () => ipcRenderer.invoke('presentation:close'),
     onClosed: (cb: () => void) => {
       const handler = () => cb()
       ipcRenderer.on('presentation:closed', handler)
       return () => ipcRenderer.removeListener('presentation:closed', handler)
+    },
+    onUpdated: (cb: (session: unknown) => void) => {
+      const handler = (_event: unknown, session: unknown) => cb(session)
+      ipcRenderer.on('presentation:updated', handler)
+      return () => ipcRenderer.removeListener('presentation:updated', handler)
     },
   },
   app: {
@@ -56,6 +62,8 @@ const api = {
   },
   window: {
     moveBy: (dx: number, dy: number) => ipcRenderer.invoke('window:moveBy', dx, dy),
+    resizeBy: (edge: string, dx: number, dy: number) =>
+      ipcRenderer.invoke('window:resizeBy', edge, dx, dy),
   },
   media: {
     toDataUrl: (filePath: string) => ipcRenderer.invoke('media:toDataUrl', filePath) as Promise<string | null>,

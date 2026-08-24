@@ -134,7 +134,6 @@ function createPresentationWindow() {
     },
   })
 
-  presentationWindow.setAspectRatio(1)
   loadRenderer(presentationWindow, '/presentation')
   presentationWindow.on('closed', () => {
     presentationWindow = null
@@ -268,10 +267,22 @@ function registerIpc() {
 
   ipcMain.handle('presentation:open', (_e, session: PresentationSession) => {
     presentationSession = session
+    if (presentationWindow) {
+      presentationWindow.webContents.send('presentation:updated', presentationSession)
+      presentationWindow.focus()
+      return
+    }
     createPresentationWindow()
   })
 
   ipcMain.handle('presentation:getSession', () => presentationSession)
+
+  ipcMain.handle('presentation:update', (_e, patch: Partial<PresentationSession>) => {
+    if (!presentationWindow || !presentationSession) return false
+    presentationSession = { ...presentationSession, ...patch }
+    presentationWindow.webContents.send('presentation:updated', presentationSession)
+    return true
+  })
 
   ipcMain.handle('presentation:close', () => {
     presentationWindow?.close()
@@ -280,8 +291,40 @@ function registerIpc() {
   ipcMain.handle('window:moveBy', (_e, dx: number, dy: number) => {
     const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
     if (!win) return
-    const [x, y] = win.getPosition()
-    win.setPosition(Math.round(x + dx), Math.round(y + dy))
+    const b = win.getBounds()
+    win.setBounds(
+      {
+        x: Math.round(b.x + dx),
+        y: Math.round(b.y + dy),
+        width: b.width,
+        height: b.height,
+      },
+      false,
+    )
+  })
+
+  ipcMain.handle('window:resizeBy', (_e, edge: string, dx: number, dy: number) => {
+    const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
+    if (!win) return
+    const b = win.getBounds()
+    let { x, y, width, height } = b
+    const min = 420
+    if (edge.includes('e')) width = Math.max(min, width + dx)
+    if (edge.includes('s')) height = Math.max(min, height + dy)
+    if (edge.includes('w')) {
+      const next = Math.max(min, width - dx)
+      x += width - next
+      width = next
+    }
+    if (edge.includes('n')) {
+      const next = Math.max(min, height - dy)
+      y += height - next
+      height = next
+    }
+    win.setBounds(
+      { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) },
+      false,
+    )
   })
 }
 

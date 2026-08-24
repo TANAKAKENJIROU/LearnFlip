@@ -79,7 +79,35 @@ export default function MainPage() {
 
   const saveInterval = async (sec: number) => {
     setIntervalSec(sec)
-    await api.settings.set('intervalMs', Math.round(sec * 1000))
+    const ms = Math.round(sec * 1000)
+    await api.settings.set('intervalMs', ms)
+    await api.presentation.update({ intervalMs: ms })
+  }
+
+  const syncRunningContent = async () => {
+    const deckIds = decks.filter((d) => selected.has(d.id)).map((d) => d.id)
+    if (deckIds.length === 0) return
+
+    const allEntries: EntryRow[] = []
+    for (const id of deckIds) {
+      const rows = await api.entries.list(id)
+      allEntries.push(...rows)
+    }
+
+    const cards = buildPlaylist(
+      allEntries.map((e) => ({
+        id: e.id,
+        deckId: e.deck_id,
+        term: e.term,
+        meaning: e.meaning,
+        visible: e.visible === 1,
+        order: e.sort_order,
+        updatedAt: new Date(e.updated_at),
+      })),
+      deckIds,
+    )
+    if (cards.length === 0) return
+    await api.presentation.update({ cards, deckOrder: deckIds })
   }
 
   const run = async () => {
@@ -165,12 +193,18 @@ export default function MainPage() {
               <div key={row.id} className="px-4 py-2 text-sm flex gap-3">
                 <InlineText
                   value={row.term}
-                  onSave={(v) => api.entries.update(row.id, { term: v })}
+                  onSave={async (v) => {
+                    await api.entries.update(row.id, { term: v })
+                    await syncRunningContent()
+                  }}
                 />
                 <span className="text-gray-400">|</span>
                 <InlineText
                   value={row.meaning}
-                  onSave={(v) => api.entries.update(row.id, { meaning: v })}
+                  onSave={async (v) => {
+                    await api.entries.update(row.id, { meaning: v })
+                    await syncRunningContent()
+                  }}
                 />
               </div>
             ))}
@@ -248,9 +282,10 @@ export default function MainPage() {
         <DeckEditorModal
           deckId={editDeckId}
           onClose={() => setEditDeckId(null)}
+          onLiveChange={() => void syncRunningContent()}
           onSaved={() => {
             setEditDeckId(null)
-            void load()
+            void load().then(() => syncRunningContent())
           }}
         />
       )}

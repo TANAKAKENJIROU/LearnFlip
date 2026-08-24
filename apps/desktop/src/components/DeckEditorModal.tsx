@@ -9,10 +9,12 @@ export default function DeckEditorModal({
   deckId,
   onClose,
   onSaved,
+  onLiveChange,
 }: {
   deckId: string
   onClose: () => void
   onSaved: () => void
+  onLiveChange?: () => void
 }) {
   const { t } = useTranslation()
   const api = window.learnflip
@@ -31,6 +33,10 @@ export default function DeckEditorModal({
     setEntries(rows)
   }
 
+  const notifyLive = () => {
+    onLiveChange?.()
+  }
+
   useEffect(() => {
     void load()
   }, [deckId])
@@ -43,11 +49,13 @@ export default function DeckEditorModal({
   const toggleEye = async (entry: EntryRow) => {
     await api.entries.toggleVisible(entry.id, entry.visible !== 1)
     await load()
+    notifyLive()
   }
 
   const addRow = async () => {
     await api.entries.add(deckId, 'New', '...')
     await load()
+    notifyLive()
   }
 
   const pickCover = async () => {
@@ -108,6 +116,7 @@ export default function DeckEditorModal({
                 onSave={async (v) => {
                   await api.entries.update(entry.id, { term: v })
                   await load()
+                  notifyLive()
                 }}
               />
               <span className="text-gray-300">|</span>
@@ -116,12 +125,18 @@ export default function DeckEditorModal({
                 onSave={async (v) => {
                   await api.entries.update(entry.id, { meaning: v })
                   await load()
+                  notifyLive()
                 }}
               />
               <button
                 type="button"
                 className="text-red-500 ml-auto"
-                onClick={() => void api.entries.delete(entry.id).then(load)}
+                onClick={() =>
+                  void api.entries.delete(entry.id).then(async () => {
+                    await load()
+                    notifyLive()
+                  })
+                }
               >
                 {t('app.delete')}
               </button>

@@ -59,6 +59,20 @@ export class PlaybackController {
     }
   }
 
+  /** Replace the playlist while keeping the current entry when it still exists. */
+  replacePlaylist(cards: PlaybackCard[]): void {
+    if (cards.length === 0) {
+      this.stop()
+      return
+    }
+    const currentId = this.getCurrentCard()?.entryId
+    this.cards = cards
+    const idx = currentId ? cards.findIndex((c) => c.entryId === currentId) : -1
+    this.index = idx >= 0 ? idx : Math.min(this.index, cards.length - 1)
+    if (this.state === 'idle') return
+    this.emitCard()
+  }
+
   updateCurrentCard(patch: Partial<PlaybackCard>): void {
     const current = this.getCurrentCard()
     if (!current) return
