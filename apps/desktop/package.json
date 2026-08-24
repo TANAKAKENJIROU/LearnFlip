@@ -1,6 +1,6 @@
 {
   "name": "@learnflip/desktop",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "main": "dist-electron/main.js",
@@ -8,22 +8,23 @@
   "scripts": {
     "dev": "pnpm run build:electron && concurrently -k \"vite\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "pnpm run build:electron && vite build",
-    "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=esm --outdir=dist-electron --external:electron",
+    "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=esm --outdir=dist-electron --external:electron && node scripts/copy-sql-wasm.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "echo ok",
     "package": "pnpm run build && electron-builder"
   },
   "dependencies": {
-    "@learnflip/core": "workspace:*",
     "i18next": "^24.2.2",
     "papaparse": "^5.5.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-i18next": "^15.4.1",
+    "sql.js": "^1.12.0",
     "uuid": "^11.1.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@learnflip/core": "workspace:*",
     "@types/node": "^22.13.4",
     "@types/papaparse": "^5.3.15",
     "@types/react": "^18.3.18",
@@ -50,11 +51,18 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
-      "node_modules/**/*",
       "package.json"
     ],
+    "asar": true,
+    "asarUnpack": [
+      "dist-electron/sql-wasm.wasm"
+    ],
+    "extraResources": [],
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
     "win": {
-      "target": ["nsis", "portable"]
+      "target": ["dir", "portable"],
+      "signAndEditExecutable": false
     }
   }
 }

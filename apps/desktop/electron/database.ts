@@ -1,8 +1,11 @@
-import { DatabaseSync } from 'node:sqlite'
+import initSqlJs, { type Database as SqlDatabase, type SqlValue } from 'sql.js'
 import fs from 'fs'
 import path from 'path'
 import { app } from 'electron'
+import { fileURLToPath } from 'url'
 import { v4 as uuidv4 } from 'uuid'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export interface DeckRow {
   id: string
@@ -24,22 +27,95 @@ export interface EntryRow {
   updated_at: string
 }
 
+class SqliteDb {
+  constructor(
+    private db: SqlDatabase,
+    private dbPath: string,
+  ) {}
+
+  exec(sql: string) {
+    this.db.exec(sql)
+    this.persist()
+  }
+
+  run(sql: string, params: SqlValue[] = []) {
+    this.db.run(sql, params)
+  }
+
+  persist() {
+    fs.writeFileSync(this.dbPath, Buffer.from(this.db.export()))
+  }
+
+  prepare(sql: string) {
+    return {
+      get: (...params: SqlValue[]) => {
+        const stmt = this.db.prepare(sql)
+        try {
+          if (params.length) stmt.bind(params)
+          if (stmt.step()) return stmt.getAsObject() as Record<string, SqlValue>
+          return undefined
+        } finally {
+          stmt.free()
+        }
+      },
+      all: (...params: SqlValue[]) => {
+        const stmt = this.db.prepare(sql)
+        const rows: Record<string, SqlValue>[] = []
+        try {
+          if (params.length) stmt.bind(params)
+          while (stmt.step()) rows.push(stmt.getAsObject() as Record<string, SqlValue>)
+          return rows
+        } finally {
+          stmt.free()
+        }
+      },
+      run: (...params: SqlValue[]) => {
+        this.db.run(sql, params)
+      },
+    }
+  }
+
+  close() {
+    this.persist()
+    this.db.close()
+  }
+}
+
 export class DatabaseService {
-  private db: DatabaseSync
+  private db: SqliteDb
   readonly mediaDir: string
 
-  constructor() {
+  private constructor(db: SqliteDb, mediaDir: string) {
+    this.db = db
+    this.mediaDir = mediaDir
+  }
+
+  static async create(): Promise<DatabaseService> {
     const userData = app.getPath('userData')
     const dbPath = path.join(userData, 'learnflip.db')
-    this.mediaDir = path.join(userData, 'media')
-    fs.mkdirSync(this.mediaDir, { recursive: true })
+    const mediaDir = path.join(userData, 'media')
+    fs.mkdirSync(mediaDir, { recursive: true })
 
-    this.db = new DatabaseSync(dbPath)
-    this.db.exec('PRAGMA foreign_keys = ON')
-    this.initSchema()
+    const wasmPath = app.isPackaged
+      ? path.join(process.resourcesPath, 'app.asar.unpacked', 'dist-electron', 'sql-wasm.wasm')
+      : path.join(__dirname, 'sql-wasm.wasm')
+    const SQL = await initSqlJs({ locateFile: () => wasmPath })
+    const raw = fs.existsSync(dbPath)
+      ? new SQL.Database(new Uint8Array(fs.readFileSync(dbPath)))
+      : new SQL.Database()
+
+    const sqlite = new SqliteDb(raw, dbPath)
+    const service = new DatabaseService(sqlite, mediaDir)
+    service.initSchema()
+    return service
+  }
+
+  private flush() {
+    this.db.persist()
   }
 
   private initSchema() {
+    this.db.run('PRAGMA foreign_keys = ON')
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS decks (
         id TEXT PRIMARY KEY,
@@ -71,14 +147,13 @@ export class DatabaseService {
       CREATE INDEX IF NOT EXISTS idx_entries_deck ON entries(deck_id);
       CREATE INDEX IF NOT EXISTS idx_entries_visible ON entries(visible);
     `)
-
     this.ensureFts()
   }
 
   private ensureFts() {
     const exists = this.db
       .prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='entries_fts'`)
-      .get() as { name: string } | undefined
+      .get()
     if (!exists) {
       this.db.exec(`
         CREATE VIRTUAL TABLE entries_fts USING fts5(
@@ -91,10 +166,12 @@ export class DatabaseService {
         term: string
         meaning: string
       }[]
-      const insert = this.db.prepare(
-        'INSERT INTO entries_fts(term, meaning, entry_id, deck_id) VALUES (?, ?, ?, ?)',
-      )
-      for (const r of all) insert.run(r.term, r.meaning, r.id, r.deck_id)
+      for (const r of all) {
+        this.db
+          .prepare('INSERT INTO entries_fts(term, meaning, entry_id, deck_id) VALUES (?, ?, ?, ?)')
+          .run(r.term, r.meaning, r.id, r.deck_id)
+      }
+      this.flush()
     }
   }
 
@@ -124,6 +201,7 @@ export class DatabaseService {
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
       )
       .run(key, JSON.stringify(value))
+    this.flush()
   }
 
   listDecks(): DeckRow[] {
@@ -131,7 +209,7 @@ export class DatabaseService {
   }
 
   getDeck(id: string): DeckRow | undefined {
-    return this.db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as DeckRow | undefined
+    return this.db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as unknown as DeckRow | undefined
   }
 
   createDeck(name: string, description?: string): DeckRow {
@@ -139,12 +217,13 @@ export class DatabaseService {
     this.db
       .prepare('INSERT INTO decks(id, name, description) VALUES (?, ?, ?)')
       .run(id, name, description ?? null)
+    this.flush()
     return this.getDeck(id)!
   }
 
   updateDeck(id: string, patch: { name?: string; description?: string; cover_path?: string | null }) {
     const sets: string[] = []
-    const vals: unknown[] = []
+    const vals: SqlValue[] = []
     if (patch.name !== undefined) {
       sets.push('name = ?')
       vals.push(patch.name)
@@ -160,9 +239,8 @@ export class DatabaseService {
     if (sets.length === 0) return
     sets.push("updated_at = datetime('now')")
     vals.push(id)
-    this.db
-      .prepare(`UPDATE decks SET ${sets.join(', ')} WHERE id = ?`)
-      .run(...(vals as (string | number | null)[]))
+    this.db.prepare(`UPDATE decks SET ${sets.join(', ')} WHERE id = ?`).run(...vals)
+    this.flush()
   }
 
   deleteDeck(id: string) {
@@ -173,6 +251,7 @@ export class DatabaseService {
     }
     const dir = path.join(this.mediaDir, id)
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true })
+    this.flush()
   }
 
   listEntries(deckId: string): EntryRow[] {
@@ -187,11 +266,13 @@ export class DatabaseService {
     const id = uuidv4()
     const order =
       sortOrder ??
-      (
-        this.db
-          .prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM entries WHERE deck_id = ?')
-          .get(deckId) as { n: number }
-      ).n
+      Number(
+        (
+          this.db
+            .prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM entries WHERE deck_id = ?')
+            .get(deckId) as { n: number }
+        ).n,
+      )
     this.db
       .prepare(
         'INSERT INTO entries(id, deck_id, term, meaning, sort_order) VALUES (?, ?, ?, ?, ?)',
@@ -199,27 +280,32 @@ export class DatabaseService {
       .run(id, deckId, term.trim(), meaning.trim(), order)
     this.syncFts(id, deckId, term.trim(), meaning.trim())
     this.touchDeck(deckId)
+    this.flush()
     return this.db.prepare('SELECT * FROM entries WHERE id = ?').get(id) as unknown as EntryRow
   }
 
   addEntriesBatch(deckId: string, rows: { term: string; meaning: string }[]) {
-    const insert = this.db.prepare(
-      'INSERT INTO entries(id, deck_id, term, meaning, sort_order) VALUES (?, ?, ?, ?, ?)',
+    let order = Number(
+      (
+        this.db
+          .prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM entries WHERE deck_id = ?')
+          .get(deckId) as { n: number }
+      ).n,
     )
-    let order = (
-      this.db
-        .prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM entries WHERE deck_id = ?')
-        .get(deckId) as { n: number }
-    ).n
     for (const item of rows) {
       const term = item.term.trim()
       const meaning = item.meaning.trim()
       if (!term || !meaning) continue
       const id = uuidv4()
-      insert.run(id, deckId, term, meaning, order++)
+      this.db
+        .prepare(
+          'INSERT INTO entries(id, deck_id, term, meaning, sort_order) VALUES (?, ?, ?, ?, ?)',
+        )
+        .run(id, deckId, term, meaning, order++)
       this.syncFts(id, deckId, term, meaning)
     }
     this.touchDeck(deckId)
+    this.flush()
   }
 
   updateEntry(id: string, patch: { term?: string; meaning?: string; visible?: boolean }) {
@@ -237,6 +323,7 @@ export class DatabaseService {
       .run(term, meaning, visible, id)
     this.syncFts(id, row.deck_id, term, meaning)
     this.touchDeck(row.deck_id)
+    this.flush()
   }
 
   deleteEntry(id: string) {
@@ -246,6 +333,7 @@ export class DatabaseService {
     this.db.prepare('DELETE FROM entries WHERE id = ?').run(id)
     this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(id)
     if (row) this.touchDeck(row.deck_id)
+    this.flush()
   }
 
   searchEntries(query: string, deckIds?: string[], limit = 100): EntryRow[] {
@@ -260,7 +348,7 @@ export class DatabaseService {
       JOIN entries e ON e.id = f.entry_id
       WHERE entries_fts MATCH ?
     `
-    const params: unknown[] = [ftsQuery]
+    const params: SqlValue[] = [ftsQuery]
     if (deckIds && deckIds.length > 0) {
       sql += ` AND e.deck_id IN (${deckIds.map(() => '?').join(',')})`
       params.push(...deckIds)
@@ -268,32 +356,33 @@ export class DatabaseService {
     sql += ' ORDER BY rank LIMIT ?'
     params.push(limit)
     try {
-      return this.db.prepare(sql).all(...(params as (string | number)[])) as unknown as EntryRow[]
+      return this.db.prepare(sql).all(...params) as unknown as EntryRow[]
     } catch {
       const like = `%${q}%`
       let fallback = `SELECT * FROM entries WHERE (term LIKE ? OR meaning LIKE ?)`
-      const fp: unknown[] = [like, like]
+      const fp: SqlValue[] = [like, like]
       if (deckIds && deckIds.length > 0) {
         fallback += ` AND deck_id IN (${deckIds.map(() => '?').join(',')})`
         fp.push(...deckIds)
       }
       fallback += ' LIMIT ?'
       fp.push(limit)
-      return this.db.prepare(fallback).all(...(fp as (string | number)[])) as unknown as EntryRow[]
+      return this.db.prepare(fallback).all(...fp) as unknown as EntryRow[]
     }
   }
 
   deckStats(deckId: string) {
-    const total = (
-      this.db.prepare('SELECT COUNT(*) AS c FROM entries WHERE deck_id = ?').get(deckId) as {
-        c: number
-      }
-    ).c
-    const visible = (
-      this.db
-        .prepare('SELECT COUNT(*) AS c FROM entries WHERE deck_id = ? AND visible = 1')
-        .get(deckId) as { c: number }
-    ).c
+    const total = Number(
+      (this.db.prepare('SELECT COUNT(*) AS c FROM entries WHERE deck_id = ?').get(deckId) as { c: number })
+        .c,
+    )
+    const visible = Number(
+      (
+        this.db
+          .prepare('SELECT COUNT(*) AS c FROM entries WHERE deck_id = ? AND visible = 1')
+          .get(deckId) as { c: number }
+      ).c,
+    )
     return { total, visible }
   }
 
@@ -314,3 +403,5 @@ export class DatabaseService {
     this.db.close()
   }
 }
+
+export const createDatabaseService = () => DatabaseService.create()

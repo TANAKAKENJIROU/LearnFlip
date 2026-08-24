@@ -1,6 +1,6 @@
 {
   "name": "learnflip",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Offline vocabulary learning app with auto-flipping calendar-style cards",
   "author": "TANAKAKENJIROU",

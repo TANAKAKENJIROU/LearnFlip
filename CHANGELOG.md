@@ -2,6 +2,17 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.0] - 2026-08-24
+
+### Added
+
+- Windows portable executable via electron-builder (dir + portable, no code signing)
+- sql.js database (Electron Node 20 compatible)
+
+### Fixed
+
+- Replaced node:sqlite with sql.js for runtime compatibility
+
 ## [0.2.0] - 2026-08-24
 
 ### Added

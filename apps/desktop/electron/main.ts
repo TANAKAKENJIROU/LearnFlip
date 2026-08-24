@@ -8,7 +8,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import Papa from 'papaparse'
-import { DatabaseService } from './database.js'
+import { createDatabaseService, type DatabaseService } from './database.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -196,8 +196,8 @@ function registerIpc() {
   })
 }
 
-app.whenReady().then(() => {
-  db = new DatabaseService()
+app.whenReady().then(async () => {
+  db = await createDatabaseService()
   registerIpc()
   createMainWindow()
 
