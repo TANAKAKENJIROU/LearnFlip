@@ -10,16 +10,20 @@ if (!fs.existsSync(releaseDir)) {
   process.exit(0)
 }
 
-const keepNames = new Set(['win-unpacked'])
-const keepPatterns = [/^LearnFlip Setup .+\.exe$/]
+const keepNames = new Set(['win-unpacked', 'mac', 'mac-arm64', 'mac-universal'])
+const keepPatterns = [
+  /^LearnFlip Setup .+\.exe$/,
+  /^LearnFlip.+\.dmg$/,
+  /^LearnFlip.+\.zip$/,
+  /^LearnFlip.+\.app$/,
+]
 
 for (const name of fs.readdirSync(releaseDir)) {
   const full = path.join(releaseDir, name)
-  const keep =
-    keepNames.has(name) || keepPatterns.some((re) => re.test(name))
+  const keep = keepNames.has(name) || keepPatterns.some((re) => re.test(name))
   if (keep) continue
   fs.rmSync(full, { recursive: true, force: true })
   console.log(`Removed ${name}`)
 }
 
-console.log('Release cleaned: kept installer .exe and win-unpacked/')
+console.log('Release cleaned: kept Windows installer/portable and macOS dmg/zip')

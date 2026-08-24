@@ -50,6 +50,8 @@ function patchExe(rcedit, exe, ico) {
 }
 
 export default async function afterPack(context) {
+  if (process.platform !== 'win32') return
+
   const productName = context.packager.appInfo.productName
   const ico = path.join(context.packager.projectDir, 'build/icon.ico')
   const rcedit = findRcedit()
@@ -60,7 +62,6 @@ export default async function afterPack(context) {
 
   const targets = [
     path.join(context.appOutDir, `${productName}.exe`),
-    // Some Electron builds keep a helper exe name ? patch if present
     path.join(context.appOutDir, 'electron.exe'),
   ]
 

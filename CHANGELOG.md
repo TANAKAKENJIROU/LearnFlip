@@ -2,6 +2,13 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.16] - 2026-08-24
+
+### Added
+
+- macOS packaging (`.dmg` + `.zip` for Apple Silicon and Intel)
+- GitHub Actions workflow to build macOS artifacts and publish a GitHub Release
+
 ## [1.0.15] - 2026-08-24
 
 ### Fixed

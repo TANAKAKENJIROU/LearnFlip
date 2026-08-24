@@ -14,19 +14,22 @@ pnpm dev
 
 ```bash
 pnpm build
-pnpm --filter @learnflip/desktop package   # Windows: portable + installer
+pnpm --filter @learnflip/desktop package:win   # Windows: portable + installer
+pnpm --filter @learnflip/desktop package:mac   # macOS: .dmg + .zip (run on a Mac)
 ```
 
 Artifacts in `apps/desktop/release/`:
 
-- `win-unpacked/LearnFlip.exe` ? run without installing
-- `LearnFlip Setup x.y.z.exe` ? install on the PC
+- Windows: `win-unpacked/LearnFlip.exe`, `LearnFlip Setup x.y.z.exe`
+- macOS: `LearnFlip-x.y.z-arm64.dmg`, `LearnFlip-x.y.z-x64.dmg` (+ zip)
+
+macOS builds are also produced by GitHub Actions (workflow **Release macOS**) and attached to the GitHub Release.
 
 ## Versioning
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **1.0.15** (desktop MVP)
+Current: **1.0.16** (desktop MVP)
 
 ## Features (0.2.0)
 

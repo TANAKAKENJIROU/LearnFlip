@@ -1,6 +1,6 @@
 {
   "name": "@learnflip/desktop",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "author": "TANAKAKENJIROU",
@@ -14,7 +14,9 @@
     "build:icon": "node scripts/generate-icon.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "echo ok",
-    "package": "pnpm run build && electron-builder --win && node scripts/clean-release.mjs",
+    "package": "pnpm run package:win",
+    "package:win": "pnpm run build && electron-builder --win && node scripts/clean-release.mjs",
+    "package:mac": "pnpm run build && electron-builder --mac && node scripts/clean-release.mjs",
     "package:clean": "node scripts/clean-release.mjs"
   },
   "dependencies": {
@@ -78,6 +80,20 @@
       "signAndEditExecutable": false,
       "icon": "build/icon.ico",
       "executableName": "LearnFlip"
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] },
+        { "target": "zip", "arch": ["x64", "arm64"] }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.education",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "LearnFlip-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": true,

@@ -27,16 +27,20 @@ function renderSvg(size) {
   return resvg.render().asPng()
 }
 
-const sizes = [256, 128, 64, 32, 16]
-const pngBuffers = sizes.map((size) => renderSvg(size))
+// 1024 for macOS / electron-builder; smaller sizes for Windows .ico
+const icoSizes = [256, 128, 64, 32, 16]
+const png1024 = renderSvg(1024)
+const png256 = renderSvg(256)
+const icoBuffers = icoSizes.map((size) => renderSvg(size))
 
-fs.writeFileSync(path.join(outDir, 'icon.png'), pngBuffers[0])
-const ico = await pngToIco(pngBuffers)
+fs.writeFileSync(path.join(outDir, 'icon.png'), png1024)
+fs.writeFileSync(path.join(outDir, 'icon-256.png'), png256)
+const ico = await pngToIco(icoBuffers)
 fs.writeFileSync(path.join(outDir, 'icon.ico'), ico)
 
 const publicDir = path.join(root, 'public')
 fs.mkdirSync(publicDir, { recursive: true })
-fs.writeFileSync(path.join(publicDir, 'icon.png'), pngBuffers[0])
+fs.writeFileSync(path.join(publicDir, 'icon.png'), png256)
 fs.writeFileSync(path.join(publicDir, 'favicon.ico'), ico)
 
-console.log('Generated build/icon.png, build/icon.ico, public/icon.png, public/favicon.ico')
+console.log('Generated build/icon.png (1024), build/icon.ico, public icons')
