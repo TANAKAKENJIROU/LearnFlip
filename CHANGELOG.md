@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
+
+## [0.2.0] - 2026-08-24
+
+### Added
+
+- Electron desktop app (Windows) with React + Vite UI
+- SQLite storage: decks, entries, settings, FTS5 search
+- CSV import (term/meaning or front/back columns)
+- Manual deck creation and entry editor with visibility toggle (eye)
+- Cover image per deck (file copy to app data)
+- Presentation window: two panels, auto-flip loop, click pause/resume
+- Double-click inline edit in presentation; Enter saves and resumes
+- i18n: Vietnamese, English, Japanese
+- Shared `@learnflip/core` playback engine with unit tests
+
+### Changed
+
+- Desktop shell: Electron (Rust/Tauri not available on dev machine)
+- Version policy aligned to SemVer 2.0.0
+
+## [0.1.0] - 2026-08-24
+
+### Added
+
+- Monorepo scaffold, architecture docs, app icon SVG
+- Core playlist builder and playback controller
+
+[0.2.0]: https://github.com/TANAKAKENJIROU/LearnFlip/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/TANAKAKENJIROU/LearnFlip/releases/tag/v0.1.0

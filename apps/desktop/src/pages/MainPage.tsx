@@ -1,0 +1,286 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { buildPlaylist } from '@learnflip/core'
+import type { EntryRow, DeckWithStats } from '../types'
+import AddDeckModal from '../components/AddDeckModal'
+import DeckEditorModal from '../components/DeckEditorModal'
+import InlineText from '../components/InlineText'
+
+export default function MainPage() {
+  const { t, i18n } = useTranslation()
+  const api = window.learnflip
+
+  const [decks, setDecks] = useState<DeckWithStats[]>([])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [intervalSec, setIntervalSec] = useState(3)
+  const [search, setSearch] = useState('')
+  const [searchResults, setSearchResults] = useState<EntryRow[]>([])
+  const [showAdd, setShowAdd] = useState(false)
+  const [editDeckId, setEditDeckId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  const load = async () => {
+    const list = await api.decks.list()
+    setDecks(list)
+    const settings = await api.settings.getAll()
+    setIntervalSec(settings.intervalMs / 1000)
+    await i18n.changeLanguage(settings.uiLanguage)
+  }
+
+  useEffect(() => {
+    void load()
+    return api.presentation.onClosed(() => void load())
+  }, [])
+
+  useEffect(() => {
+    const q = search.trim()
+    if (!q) {
+      setSearchResults([])
+      return
+    }
+    const timer = setTimeout(() => {
+      void api.search.query(q).then(setSearchResults)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const changeLanguage = async (lang: string) => {
+    await i18n.changeLanguage(lang)
+    await api.settings.set('uiLanguage', lang)
+  }
+
+  const saveInterval = async (sec: number) => {
+    setIntervalSec(sec)
+    await api.settings.set('intervalMs', Math.round(sec * 1000))
+  }
+
+  const run = async () => {
+    setError('')
+    const deckIds = decks.filter((d) => selected.has(d.id)).map((d) => d.id)
+    if (deckIds.length === 0) {
+      setError(t('app.selectDeck'))
+      return
+    }
+
+    const allEntries: EntryRow[] = []
+    for (const id of deckIds) {
+      const rows = await api.entries.list(id)
+      allEntries.push(...rows)
+    }
+
+    const cards = buildPlaylist(
+      allEntries.map((e) => ({
+        id: e.id,
+        deckId: e.deck_id,
+        term: e.term,
+        meaning: e.meaning,
+        visible: e.visible === 1,
+        order: e.sort_order,
+        updatedAt: new Date(e.updated_at),
+      })),
+      deckIds,
+    )
+
+    if (cards.length === 0) {
+      setError(t('app.noVisible'))
+      return
+    }
+
+    await api.presentation.open({
+      cards,
+      intervalMs: Math.round(intervalSec * 1000),
+      deckOrder: deckIds,
+    })
+  }
+
+  const deleteDeck = async (id: string) => {
+    if (!confirm(t('app.deleteDeckConfirm'))) return
+    await api.decks.delete(id)
+    setSelected((s) => {
+      const n = new Set(s)
+      n.delete(id)
+      return n
+    })
+    await load()
+  }
+
+  const filteredDecks = useMemo(() => decks, [decks])
+
+  return (
+    <div className="min-h-full flex flex-col">
+      <header className="flex items-center justify-between px-6 py-4 border-b bg-white">
+        <h1 className="text-xl font-bold text-gray-900">{t('app.name')}</h1>
+        <select
+          className="border rounded-lg px-3 py-1.5 text-sm"
+          value={i18n.language}
+          onChange={(e) => void changeLanguage(e.target.value)}
+          aria-label={t('app.language')}
+        >
+          <option value="vi">Vietnamese</option>
+          <option value="en">English</option>
+          <option value="ja">Japanese</option>
+        </select>
+      </header>
+
+      <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-6 space-y-6">
+        <input
+          type="search"
+          className="w-full border rounded-xl px-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          placeholder={t('app.searchPlaceholder')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+        {searchResults.length > 0 && (
+          <div className="border rounded-xl bg-white divide-y max-h-48 overflow-auto">
+            {searchResults.map((row) => (
+              <div key={row.id} className="px-4 py-2 text-sm flex gap-3">
+                <InlineText
+                  value={row.term}
+                  onSave={(v) => api.entries.update(row.id, { term: v })}
+                />
+                <span className="text-gray-400">|</span>
+                <InlineText
+                  value={row.meaning}
+                  onSave={(v) => api.entries.update(row.id, { meaning: v })}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        <section className="space-y-2">
+          {filteredDecks.length === 0 ? (
+            <p className="text-gray-500 text-sm">{t('app.noDecks')}</p>
+          ) : (
+            filteredDecks.map((deck) => (
+              <DeckRow
+                key={deck.id}
+                deck={deck}
+                checked={selected.has(deck.id)}
+                onToggle={() => toggleSelect(deck.id)}
+                onEdit={() => setEditDeckId(deck.id)}
+                onDelete={() => void deleteDeck(deck.id)}
+                t={t}
+              />
+            ))
+          )}
+        </section>
+
+        <button
+          type="button"
+          className="w-full border-2 border-dashed border-gray-300 rounded-xl py-3 text-sm font-medium text-gray-600 hover:border-primary hover:text-primary"
+          onClick={() => setShowAdd(true)}
+        >
+          + {t('app.addFile')}
+        </button>
+
+        <section className="bg-white border rounded-xl p-4 space-y-3">
+          <label className="block text-sm font-medium text-gray-700">
+            {t('app.interval')}
+          </label>
+          <input
+            type="range"
+            min={0.5}
+            max={60}
+            step={0.5}
+            value={intervalSec}
+            onChange={(e) => void saveInterval(Number(e.target.value))}
+            className="w-full"
+          />
+          <div className="text-sm text-gray-600">{intervalSec}s</div>
+        </section>
+
+        {error && <p className="text-red-600 text-sm">{error}</p>}
+
+        <button
+          type="button"
+          className="w-full bg-primary text-white rounded-xl py-4 text-lg font-semibold hover:bg-blue-700 disabled:opacity-40"
+          disabled={selected.size === 0}
+          onClick={() => void run()}
+        >
+          ? {t('app.run')}
+        </button>
+      </main>
+
+      {showAdd && (
+        <AddDeckModal
+          onClose={() => setShowAdd(false)}
+          onSaved={() => {
+            setShowAdd(false)
+            void load()
+          }}
+        />
+      )}
+
+      {editDeckId && (
+        <DeckEditorModal
+          deckId={editDeckId}
+          onClose={() => setEditDeckId(null)}
+          onSaved={() => {
+            setEditDeckId(null)
+            void load()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function DeckRow({
+  deck,
+  checked,
+  onToggle,
+  onEdit,
+  onDelete,
+  t,
+}: {
+  deck: DeckWithStats
+  checked: boolean
+  onToggle: () => void
+  onEdit: () => void
+  onDelete: () => void
+  t: (k: string) => string
+}) {
+  const coverSrc = deck.cover_path ? `file://${deck.cover_path.replace(/\\/g, '/')}` : null
+
+  return (
+    <div className="flex items-center gap-3 bg-white border rounded-xl p-3 hover:shadow-sm">
+      <input type="checkbox" checked={checked} onChange={onToggle} className="w-4 h-4" />
+      <div className="w-16 h-10 rounded bg-gray-100 overflow-hidden flex-shrink-0">
+        {coverSrc ? (
+          <img src={coverSrc} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
+            LF
+          </div>
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="font-medium truncate">{deck.name}</div>
+        <div className="text-xs text-gray-500">
+          {deck.entryCount} {t('app.words')} ? {deck.visibleCount} {t('app.visible')}
+        </div>
+      </div>
+      <button type="button" className="text-sm px-2 py-1 rounded hover:bg-gray-100" onClick={onEdit}>
+        {t('app.edit')}
+      </button>
+      <button
+        type="button"
+        className="text-sm px-2 py-1 rounded text-red-600 hover:bg-red-50"
+        onClick={onDelete}
+      >
+        {t('app.delete')}
+      </button>
+    </div>
+  )
+}

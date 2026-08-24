@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "LearnFlip",
+    "searchPlaceholder": "Search vocabulary...",
+    "addFile": "Add file",
+    "run": "Run",
+    "interval": "Flip interval (seconds)",
+    "language": "Language",
+    "noDecks": "No decks yet. Import CSV or add manually.",
+    "words": "words",
+    "visible": "visible",
+    "deleteDeckConfirm": "Delete deck and all entries?",
+    "importCsv": "Import CSV",
+    "manual": "Manual entry",
+    "deckName": "File name",
+    "description": "Description",
+    "term": "Term (top)",
+    "meaning": "Meaning (bottom)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "addRow": "Add row",
+    "selectCsv": "Select CSV",
+    "uploadCover": "Cover image",
+    "noVisible": "No visible entries to play.",
+    "selectDeck": "Select at least one deck."
+  }
+}

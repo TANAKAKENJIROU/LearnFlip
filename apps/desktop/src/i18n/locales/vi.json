@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "LearnFlip",
+    "searchPlaceholder": "Tim tu vung...",
+    "addFile": "Them file",
+    "run": "Chay",
+    "interval": "Thoi gian chuyen (giay)",
+    "language": "Ngon ngu",
+    "noDecks": "Chua co bo tu.",
+    "words": "tu",
+    "visible": "dang hien",
+    "deleteDeckConfirm": "Xoa bo tu?",
+    "importCsv": "Import CSV",
+    "manual": "Nhap thu cong",
+    "deckName": "Ten file",
+    "description": "Mo ta",
+    "term": "Tu vung (tren)",
+    "meaning": "Nghia (duoi)",
+    "save": "Luu",
+    "cancel": "Huy",
+    "delete": "Xoa",
+    "edit": "Sua",
+    "addRow": "Them dong",
+    "selectCsv": "Chon CSV",
+    "uploadCover": "Anh bia",
+    "noVisible": "Khong co tu de phat.",
+    "selectDeck": "Chon it nhat mot bo tu."
+  }
+}

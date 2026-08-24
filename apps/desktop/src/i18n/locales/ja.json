@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "LearnFlip",
+    "searchPlaceholder": "\u5358\u8a9e\u3092\u691c\u7d22...",
+    "addFile": "\u30d5\u30a1\u30a4\u30eb\u8ffd\u52a0",
+    "run": "\u5b9f\u884c",
+    "interval": "\u5207\u66ff\u9593\u9694\uff08\u79d2\uff09",
+    "language": "\u8a00\u8a9e",
+    "noDecks": "\u5358\u8a9e\u5e33\u304c\u3042\u308a\u307e\u305b\u3093\u3002",
+    "words": "\u8a9e",
+    "visible": "\u8868\u793a\u4e2d",
+    "deleteDeckConfirm": "\u524a\u9664\u3057\u307e\u3059\u304b\uff1f",
+    "importCsv": "CSV",
+    "manual": "\u624b\u52d5",
+    "deckName": "\u540d\u524d",
+    "description": "\u8aac\u660e",
+    "term": "\u5358\u8a9e",
+    "meaning": "\u610f\u5473",
+    "save": "\u4fdd\u5b58",
+    "cancel": "\u30ad\u30e3\u30f3\u30bb\u30eb",
+    "delete": "\u524a\u9664",
+    "edit": "\u7de8\u96c6",
+    "addRow": "\u884c\u8ffd\u52a0",
+    "selectCsv": "CSV",
+    "uploadCover": "\u30ab\u30d0\u30fc",
+    "noVisible": "\u8868\u793a\u3059\u308b\u9805\u76ee\u304c\u3042\u308a\u307e\u305b\u3093\u3002",
+    "selectDeck": "\u5358\u8a9e\u5e33\u3092\u9078\u629e\u3057\u3066\u304f\u3060\u3055\u3044\u3002"
+  }
+}

@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { DeckRow, EntryRow, DeckWithStats } from '../types'
+import InlineText from './InlineText'
+
+export default function DeckEditorModal({
+  deckId,
+  onClose,
+  onSaved,
+}: {
+  deckId: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const api = window.learnflip
+  const [deck, setDeck] = useState<DeckRow | null>(null)
+  const [entries, setEntries] = useState<EntryRow[]>([])
+  const [name, setName] = useState('')
+
+  const load = async () => {
+    const decks = (await api.decks.list()) as DeckWithStats[]
+    const d = decks.find((x) => x.id === deckId)
+    if (d) {
+      setDeck(d)
+      setName(d.name)
+    }
+    const rows = await api.entries.list(deckId)
+    setEntries(rows)
+  }
+
+  useEffect(() => {
+    void load()
+  }, [deckId])
+
+  const saveMeta = async () => {
+    await api.decks.update(deckId, { name: name.trim() })
+    onSaved()
+  }
+
+  const toggleEye = async (entry: EntryRow) => {
+    await api.entries.toggleVisible(entry.id, entry.visible !== 1)
+    await load()
+  }
+
+  const addRow = async () => {
+    await api.entries.add(deckId, 'New', '...')
+    await load()
+  }
+
+  const pickCover = async () => {
+    const p = await api.dialog.openImage()
+    if (p) {
+      await api.decks.setCover(deckId, p)
+      await load()
+    }
+  }
+
+  const coverSrc = deck?.cover_path
+    ? `file://${deck.cover_path.replace(/\\/g, '/')}`
+    : null
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-full max-w-2xl p-6 shadow-xl max-h-[90vh] overflow-auto">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-semibold">{t('app.edit')}</h2>
+          <button type="button" onClick={onClose} className="text-gray-500">
+            ?
+          </button>
+        </div>
+
+        <div className="flex gap-4 mb-4">
+          <div className="w-32 h-20 rounded-lg bg-gray-100 overflow-hidden">
+            {coverSrc ? (
+              <img src={coverSrc} alt="" className="w-full h-full object-cover" />
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="text-sm border rounded-lg px-3 py-1 self-start"
+            onClick={() => void pickCover()}
+          >
+            {t('app.uploadCover')}
+          </button>
+        </div>
+
+        <input
+          className="w-full border rounded-lg px-3 py-2 mb-4 text-sm"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+
+        <div className="border rounded-xl divide-y max-h-64 overflow-auto mb-4">
+          {entries.map((entry) => (
+            <div key={entry.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+              <button
+                type="button"
+                className="w-8 text-center"
+                onClick={() => void toggleEye(entry)}
+                aria-label="toggle visibility"
+              >
+                {entry.visible ? '?' : '?'}
+              </button>
+              <InlineText
+                value={entry.term}
+                onSave={async (v) => {
+                  await api.entries.update(entry.id, { term: v })
+                  await load()
+                }}
+              />
+              <span className="text-gray-300">|</span>
+              <InlineText
+                value={entry.meaning}
+                onSave={async (v) => {
+                  await api.entries.update(entry.id, { meaning: v })
+                  await load()
+                }}
+              />
+              <button
+                type="button"
+                className="text-red-500 ml-auto"
+                onClick={() => void api.entries.delete(entry.id).then(load)}
+              >
+                {t('app.delete')}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button type="button" className="text-sm text-primary mb-4" onClick={() => void addRow()}>
+          + {t('app.addRow')}
+        </button>
+
+        <div className="flex justify-end gap-2">
+          <button type="button" className="px-4 py-2 rounded-lg text-sm" onClick={onClose}>
+            {t('app.cancel')}
+          </button>
+          <button
+            type="button"
+            className="px-4 py-2 rounded-lg text-sm bg-primary text-white"
+            onClick={() => void saveMeta()}
+          >
+            {t('app.save')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

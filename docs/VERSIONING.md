@@ -1,60 +1,59 @@
-# Quy ??c Version ? LearnFlip
+# Versioning ? LearnFlip
 
-## Nguy?n t?c: nh?n version **kh?ng qu? l?n**, d? hi?u
+LearnFlip follows **[Semantic Versioning 2.0.0](https://semver.org/)** (international standard).
 
-D?ng **Semantic Versioning (SemVer)**: `MAJOR.MINOR.PATCH`
-
-| Ph?n | ? ngh?a | V? d? |
-|------|---------|-------|
-| **MAJOR** | Thay ??i l?n, c? th? kh?ng t??ng th?ch | `1.0.0` Å® `2.0.0` |
-| **MINOR** | T?nh n?ng m?i, t??ng th?ch ng??c | `0.1.0` Å® `0.2.0` |
-| **PATCH** | S?a l?i nh? | `0.1.0` Å® `0.1.1` |
-
-## Version hi?n t?i
-
-**`0.1.0`** ? giai ?o?n pre-release (ch?a 1.0)
-
-- `0.x.y` = ?ang ph?t tri?n, API/UI c? th? ??i
-- **`1.0.0`** = MVP ?n ??nh, s?n s?ng d?ng h?ng ng?y
-
-## Hi?n th? trong app (g?n h?n file package)
-
-| N?i b? (git tag) | Hi?n th? UI | Khi n?o |
-|------------------|-------------|---------|
-| `0.1.0` | **0.1** | Pre-1.0: ?n patch |
-| `0.1.3` | **0.1** ho?c **0.1.3** n?u c?n hotfix | T?y setting |
-| `1.0.0` | **1.0** | Release ch?nh th?c |
-| `1.2.0` | **1.2** | B?n ?n ??nh |
-
-**Kh?ng d?ng:** `2026.8.24`, `v1.0.0.0`, `100.0.0` ? tr?ng Ågversion inflationÅh.
-
-## L? tr?nh version g?i ?
+## Format
 
 ```
-0.1.0  Å® Scaffold + spec + icon
-0.2.0  Å® MVP desktop: CSV, playback, pause, eye
-0.3.0  Å® Search, inline edit, cover image, i18n ?? 3 ng?n ng?
-0.9.0  Å® Beta polish (performance, a11y)
-1.0.0  Å® Desktop release ch?nh th?c
-1.1.0  Å® Mobile preview (Expo) ? package core t?i s? d?ng
-2.0.0  Å® Mobile + desktop sync (n?u c?) ho?c breaking API
+MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
 ```
+
+| Segment | When to increment |
+|---------|-------------------|
+| **MAJOR** | Incompatible API or data-format changes |
+| **MINOR** | Backward-compatible new features |
+| **PATCH** | Backward-compatible bug fixes |
+
+Examples: `0.1.0`, `0.2.0`, `1.0.0`, `1.0.1`, `1.1.0-beta.1`
+
+## Pre-1.0 rule (SemVer)
+
+While `0.y.z`, the public API may change. Treat **`1.0.0`** as the first stable desktop release.
+
+## Pre-release & build metadata (optional)
+
+| Tag | Meaning | Example |
+|-----|---------|---------|
+| `-alpha.N` | Early internal | `0.3.0-alpha.1` |
+| `-beta.N` | Feature-complete testing | `0.9.0-beta.2` |
+| `-rc.N` | Release candidate | `1.0.0-rc.1` |
+| `+build.N` | CI build (not shown in UI) | `1.0.0+build.42` |
 
 ## Git tags
 
+Always tag releases as `v` + version:
+
 ```bash
-git tag -a v0.1.0 -m "Initial scaffold"
-git push origin v0.1.0
+git tag -a v1.0.0 -m "LearnFlip 1.0.0 ? stable desktop release"
+git push origin v1.0.0
 ```
 
-Prefix **`v`** cho tag git; trong `package.json` kh?ng c?n prefix `v`.
+## Single source of truth
 
-## Build number (t?y ch?n, ?n v?i user)
+- Root `package.json` Å® `"version"`
+- Workspace packages mirror the same version on release
+- `CHANGELOG.md` Å® human-readable notes per version
 
-Ch? d?ng n?i b? CI, **kh?ng hi?n** tr?n UI m?c ??nh:
+## Release roadmap
 
-```
-0.1.0+build.42
-```
+| Version | Scope |
+|---------|-------|
+| `0.1.0` | Scaffold, docs, core engine |
+| `0.2.0` | Desktop MVP (Electron) |
+| `0.3.0` | Search, cover image, polish |
+| `1.0.0` | Stable desktop ? all core features, tested build |
 
-Format: `{semver}+build.{CI_RUN}`
+## UI display
+
+Show **`MAJOR.MINOR`** in About/settings during `0.x` (e.g. `0.2`).  
+From **`1.0.0`**, show full **`1.0.0`** or **`1.0`** per platform convention.

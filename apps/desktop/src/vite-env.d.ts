@@ -1,0 +1,50 @@
+/// <reference types="vite/client" />
+
+import type { AppSettings, PresentationSession } from './api-types'
+import type { DeckWithStats, EntryRow } from './types'
+
+declare global {
+  interface Window {
+    learnflip: {
+      settings: {
+        getAll: () => Promise<AppSettings>
+        set: (key: string, value: unknown) => Promise<void>
+      }
+      decks: {
+        list: () => Promise<DeckWithStats[]>
+        create: (name: string, description?: string) => Promise<{ id: string }>
+        update: (id: string, patch: Record<string, unknown>) => Promise<void>
+        delete: (id: string) => Promise<void>
+        setCover: (deckId: string, sourcePath: string) => Promise<string>
+      }
+      entries: {
+        list: (deckId: string) => Promise<EntryRow[]>
+        add: (deckId: string, term: string, meaning: string) => Promise<EntryRow>
+        update: (id: string, patch: Record<string, unknown>) => Promise<void>
+        delete: (id: string) => Promise<void>
+        toggleVisible: (id: string, visible: boolean) => Promise<void>
+      }
+      search: {
+        query: (q: string, deckIds?: string[]) => Promise<EntryRow[]>
+      }
+      dialog: {
+        openCsv: () => Promise<string | null>
+        openImage: () => Promise<string | null>
+      }
+      import: {
+        csv: (path: string, name: string, description?: string) => Promise<{ deck: { id: string }; count: number }>
+      }
+      presentation: {
+        open: (session: PresentationSession) => Promise<void>
+        getSession: () => Promise<PresentationSession | null>
+        close: () => Promise<void>
+        onClosed: (cb: () => void) => () => void
+      }
+      app: {
+        getVersion: () => Promise<string>
+      }
+    }
+  }
+}
+
+export {}
