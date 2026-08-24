@@ -13,9 +13,20 @@ export default function PresentationPage() {
     null,
   )
   const [flipKey, setFlipKey] = useState(0)
+  const [flipping, setFlipping] = useState(false)
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
   const wasRunningRef = useRef(false)
+  const firstCardRef = useRef(true)
+
+  useEffect(() => {
+    document.documentElement.classList.add('presentation-mode')
+    document.body.classList.add('presentation-mode')
+    return () => {
+      document.documentElement.classList.remove('presentation-mode')
+      document.body.classList.remove('presentation-mode')
+    }
+  }, [])
 
   useEffect(() => {
     const controller = controllerRef.current
@@ -26,8 +37,17 @@ export default function PresentationPage() {
     })
 
     const offCard = controller.onCardChange((c) => {
-      setCard({ ...c, entryId: c.entryId })
-      setFlipKey((k) => k + 1)
+      if (firstCardRef.current) {
+        firstCardRef.current = false
+        setCard({ ...c, entryId: c.entryId })
+        return
+      }
+      setFlipping(true)
+      window.setTimeout(() => {
+        setCard({ ...c, entryId: c.entryId })
+        setFlipKey((k) => k + 1)
+        setFlipping(false)
+      }, 280)
     })
     const offState = controller.onStateChange(() => {})
 
@@ -39,7 +59,7 @@ export default function PresentationPage() {
   }, [])
 
   const handleAreaClick = () => {
-    if (editing) return
+    if (editing || flipping) return
     controllerRef.current.toggle()
   }
 
@@ -79,21 +99,22 @@ export default function PresentationPage() {
   }
 
   if (!card) {
-    return <div className="h-screen bg-gray-100" />
+    return <div className="h-screen bg-transparent" />
   }
 
   return (
     <div
-      className="h-screen bg-gray-100 p-4 md:p-6 select-none cursor-pointer"
+      className="h-screen w-screen presentation-backdrop flex items-center justify-center p-5 md:p-8 select-none cursor-pointer"
       onClick={handleAreaClick}
       role="presentation"
     >
-      <div className="h-full bg-white rounded-[28px] border border-gray-200 shadow-sm p-4 md:p-5 flex flex-col gap-3">
-        <Panel
+      <div className="calendar-book w-full max-w-3xl h-[min(92vh,820px)] flex flex-col">
+        <PaperSheet
           key={`term-${flipKey}`}
           value={editing === 'term' ? draft : card.term}
           editing={editing === 'term'}
           variant="top"
+          flipping={flipping}
           onDoubleClick={(e) => {
             e.stopPropagation()
             startEdit('term')
@@ -101,12 +122,15 @@ export default function PresentationPage() {
           onChange={setDraft}
           onKeyDown={onKeyDown}
         />
-        <div className="h-1.5 rounded-full bg-gray-200 mx-2" />
-        <Panel
+
+        <BinderRings />
+
+        <PaperSheet
           key={`meaning-${flipKey}`}
           value={editing === 'meaning' ? draft : card.meaning}
           editing={editing === 'meaning'}
           variant="bottom"
+          flipping={flipping}
           onDoubleClick={(e) => {
             e.stopPropagation()
             startEdit('meaning')
@@ -119,10 +143,21 @@ export default function PresentationPage() {
   )
 }
 
-function Panel({
+function BinderRings() {
+  return (
+    <div className="calendar-binder" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span key={i} className="calendar-ring" />
+      ))}
+    </div>
+  )
+}
+
+function PaperSheet({
   value,
   editing,
   variant,
+  flipping,
   onDoubleClick,
   onChange,
   onKeyDown,
@@ -130,23 +165,29 @@ function Panel({
   value: string
   editing: boolean
   variant: 'top' | 'bottom'
+  flipping: boolean
   onDoubleClick: (e: React.MouseEvent) => void
   onChange: (v: string) => void
   onKeyDown: (e: React.KeyboardEvent) => void
 }) {
-  const base =
+  const sheetClass =
     variant === 'top'
-      ? 'bg-white border-primary text-gray-900'
-      : 'bg-blue-50 border-primary text-blue-900'
+      ? 'calendar-sheet calendar-sheet-top'
+      : 'calendar-sheet calendar-sheet-bottom'
+  const flipClass = flipping
+    ? variant === 'top'
+      ? 'is-flipping-out'
+      : 'is-flipping-out-delayed'
+    : 'is-flipping-in'
 
   return (
     <div
-      className={`calendar-flip flex-1 rounded-2xl border-[3px] ${base} flex items-center justify-center p-6 overflow-hidden`}
+      className={`${sheetClass} ${flipClass} flex-1 flex items-center justify-center p-6 md:p-8`}
       onDoubleClick={onDoubleClick}
     >
       {editing ? (
         <textarea
-          className="w-full h-full text-4xl md:text-6xl font-semibold text-center bg-transparent resize-none focus:outline-none"
+          className="w-full h-full text-4xl md:text-6xl font-semibold text-center bg-transparent resize-none focus:outline-none text-gray-900"
           value={value}
           autoFocus
           onClick={(e) => e.stopPropagation()}
@@ -154,13 +195,13 @@ function Panel({
           onKeyDown={onKeyDown}
         />
       ) : (
-        <FitText text={value} />
+        <FitText text={value} tone={variant === 'bottom' ? 'blue' : 'dark'} />
       )}
     </div>
   )
 }
 
-function FitText({ text }: { text: string }) {
+function FitText({ text, tone }: { text: string; tone: 'dark' | 'blue' }) {
   const ref = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
@@ -181,7 +222,9 @@ function FitText({ text }: { text: string }) {
   return (
     <p
       ref={ref}
-      className="font-semibold text-center leading-tight break-words max-w-full px-2"
+      className={`font-semibold text-center leading-tight break-words max-w-full px-2 ${
+        tone === 'blue' ? 'text-blue-800' : 'text-gray-900'
+      }`}
     >
       {text}
     </p>

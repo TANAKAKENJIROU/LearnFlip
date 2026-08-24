@@ -114,13 +114,16 @@ function createPresentationWindow() {
     minHeight: 400,
     title: 'LearnFlip',
     icon: getAppIcon(),
-    backgroundColor: '#F3F4F6',
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: getPreloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      backgroundThrottling: false,
     },
   })
 

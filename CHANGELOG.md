@@ -2,6 +2,14 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.6] - 2026-08-24
+
+### Changed
+
+- Presentation window: 50% transparent backdrop so calendar sheets stand out
+- Two separate paper sheets with metal binder rings between them
+- Clear top-to-bottom calendar page-flip animation when advancing cards
+
 ## [1.0.5] - 2026-08-24
 
 ### Fixed
