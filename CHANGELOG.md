@@ -2,6 +2,13 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.3] - 2026-08-24
+
+### Fixed
+
+- App blank on startup: preload script must be CommonJS (not ESM)
+- `window.learnflip` was undefined, breaking all UI IPC calls
+
 ## [1.0.2] - 2026-08-24
 
 ### Changed
