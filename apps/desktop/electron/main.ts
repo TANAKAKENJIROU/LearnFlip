@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  Menu,
   nativeImage,
   net,
   protocol,
@@ -113,7 +114,7 @@ function createPresentationWindow() {
     minHeight: 400,
     title: 'LearnFlip',
     icon: getAppIcon(),
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F3F4F6',
     autoHideMenuBar: true,
     webPreferences: {
       preload: getPreloadPath(),
@@ -235,6 +236,19 @@ function registerIpc() {
 
   ipcMain.handle('app:getVersion', () => app.getVersion())
 
+  ipcMain.handle('media:toDataUrl', (_e, filePath: string) => {
+    const mediaRoot = path.resolve(path.join(app.getPath('userData'), 'media'))
+    const resolved = path.resolve(filePath)
+    const rel = path.relative(mediaRoot, resolved)
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null
+    if (!fs.existsSync(resolved)) return null
+    const buf = fs.readFileSync(resolved)
+    const ext = path.extname(resolved).toLowerCase()
+    const mime =
+      ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
+    return `data:${mime};base64,${buf.toString('base64')}`
+  })
+
   ipcMain.handle('presentation:open', (_e, session: PresentationSession) => {
     presentationSession = session
     createPresentationWindow()
@@ -248,6 +262,7 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null)
   try {
     registerAppProtocol()
     db = await createDatabaseService()

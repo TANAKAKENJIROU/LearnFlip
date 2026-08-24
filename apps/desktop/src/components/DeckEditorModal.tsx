@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeckRow, EntryRow, DeckWithStats } from '../types'
 import InlineText from './InlineText'
+import CoverThumb from './CoverThumb'
+import { EyeOpenIcon, EyeClosedIcon } from './Icons'
 
 export default function DeckEditorModal({
   deckId,
@@ -56,25 +58,19 @@ export default function DeckEditorModal({
     }
   }
 
-  const coverSrc = deck?.cover_path
-    ? `file://${deck.cover_path.replace(/\\/g, '/')}`
-    : null
-
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl w-full max-w-2xl p-6 shadow-xl max-h-[90vh] overflow-auto">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-semibold">{t('app.edit')}</h2>
-          <button type="button" onClick={onClose} className="text-gray-500">
-            ?
+          <button type="button" onClick={onClose} className="text-gray-500 text-xl leading-none">
+            Å~
           </button>
         </div>
 
         <div className="flex gap-4 mb-4">
           <div className="w-32 h-20 rounded-lg bg-gray-100 overflow-hidden">
-            {coverSrc ? (
-              <img src={coverSrc} alt="" className="w-full h-full object-cover" />
-            ) : null}
+            <CoverThumb path={deck?.cover_path ?? null} />
           </div>
           <button
             type="button"
@@ -96,11 +92,11 @@ export default function DeckEditorModal({
             <div key={entry.id} className="flex items-center gap-2 px-3 py-2 text-sm">
               <button
                 type="button"
-                className="w-8 text-center"
+                className="w-8 h-8 flex items-center justify-center text-gray-600 hover:text-primary"
                 onClick={() => void toggleEye(entry)}
                 aria-label="toggle visibility"
               >
-                {entry.visible ? '?' : '?'}
+                {entry.visible === 1 ? <EyeOpenIcon /> : <EyeClosedIcon />}
               </button>
               <InlineText
                 value={entry.term}

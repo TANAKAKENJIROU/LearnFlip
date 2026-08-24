@@ -49,6 +49,9 @@ const api = {
   app: {
     getVersion: () => ipcRenderer.invoke('app:getVersion'),
   },
+  media: {
+    toDataUrl: (filePath: string) => ipcRenderer.invoke('media:toDataUrl', filePath) as Promise<string | null>,
+  },
 }
 
 contextBridge.exposeInMainWorld('learnflip', api)

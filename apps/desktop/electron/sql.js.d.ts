@@ -22,6 +22,7 @@ declare module 'sql.js' {
 
   export interface InitSqlJsConfig {
     locateFile?: (file: string) => string
+    wasmBinary?: Uint8Array | Buffer
   }
 
   export default function initSqlJs(config?: InitSqlJsConfig): Promise<SqlJsStatic>

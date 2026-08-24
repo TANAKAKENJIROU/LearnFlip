@@ -12,6 +12,7 @@ export default function PresentationPage() {
   const [card, setCard] = useState<{ entryId: string; term: string; meaning: string } | null>(
     null,
   )
+  const [flipKey, setFlipKey] = useState(0)
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
   const wasRunningRef = useRef(false)
@@ -24,7 +25,10 @@ export default function PresentationPage() {
       controller.start(session.cards, session.intervalMs)
     })
 
-    const offCard = controller.onCardChange((c) => setCard({ ...c, entryId: c.entryId }))
+    const offCard = controller.onCardChange((c) => {
+      setCard({ ...c, entryId: c.entryId })
+      setFlipKey((k) => k + 1)
+    })
     const offState = controller.onStateChange(() => {})
 
     return () => {
@@ -50,7 +54,10 @@ export default function PresentationPage() {
   const commitEdit = async () => {
     if (!card || !editing) return
     const patch = editing === 'term' ? { term: draft.trim() } : { meaning: draft.trim() }
-    if (!patch.term && !patch.meaning) return
+    if (!patch.term && !patch.meaning) {
+      setEditing(null)
+      return
+    }
 
     await api.entries.update(card.entryId, patch)
     controllerRef.current.updateCurrentCard(patch)
@@ -64,42 +71,50 @@ export default function PresentationPage() {
   }
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') void commitEdit()
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      void commitEdit()
+    }
     if (e.key === 'Escape') cancelEdit()
   }
 
   if (!card) {
-    return <div className="h-screen bg-gray-50" />
+    return <div className="h-screen bg-gray-100" />
   }
 
   return (
     <div
-      className="h-screen bg-gray-50 flex flex-col p-6 gap-4 select-none cursor-pointer"
+      className="h-screen bg-gray-100 p-4 md:p-6 select-none cursor-pointer"
       onClick={handleAreaClick}
       role="presentation"
     >
-      <Panel
-        value={editing === 'term' ? draft : card.term}
-        editing={editing === 'term'}
-        variant="top"
-        onDoubleClick={(e) => {
-          e.stopPropagation()
-          startEdit('term')
-        }}
-        onChange={setDraft}
-        onKeyDown={onKeyDown}
-      />
-      <Panel
-        value={editing === 'meaning' ? draft : card.meaning}
-        editing={editing === 'meaning'}
-        variant="bottom"
-        onDoubleClick={(e) => {
-          e.stopPropagation()
-          startEdit('meaning')
-        }}
-        onChange={setDraft}
-        onKeyDown={onKeyDown}
-      />
+      <div className="h-full bg-white rounded-[28px] border border-gray-200 shadow-sm p-4 md:p-5 flex flex-col gap-3">
+        <Panel
+          key={`term-${flipKey}`}
+          value={editing === 'term' ? draft : card.term}
+          editing={editing === 'term'}
+          variant="top"
+          onDoubleClick={(e) => {
+            e.stopPropagation()
+            startEdit('term')
+          }}
+          onChange={setDraft}
+          onKeyDown={onKeyDown}
+        />
+        <div className="h-1.5 rounded-full bg-gray-200 mx-2" />
+        <Panel
+          key={`meaning-${flipKey}`}
+          value={editing === 'meaning' ? draft : card.meaning}
+          editing={editing === 'meaning'}
+          variant="bottom"
+          onDoubleClick={(e) => {
+            e.stopPropagation()
+            startEdit('meaning')
+          }}
+          onChange={setDraft}
+          onKeyDown={onKeyDown}
+        />
+      </div>
     </div>
   )
 }
@@ -121,17 +136,17 @@ function Panel({
 }) {
   const base =
     variant === 'top'
-      ? 'bg-white border-gray-300 text-gray-900'
-      : 'bg-blue-50 border-blue-300 text-blue-900'
+      ? 'bg-white border-primary text-gray-900'
+      : 'bg-blue-50 border-primary text-blue-900'
 
   return (
     <div
-      className={`flex-1 rounded-2xl border-2 ${base} flex items-center justify-center p-8`}
+      className={`calendar-flip flex-1 rounded-2xl border-[3px] ${base} flex items-center justify-center p-6 overflow-hidden`}
       onDoubleClick={onDoubleClick}
     >
       {editing ? (
         <textarea
-          className="w-full h-full text-3xl md:text-4xl font-semibold text-center bg-transparent resize-none focus:outline-none"
+          className="w-full h-full text-4xl md:text-6xl font-semibold text-center bg-transparent resize-none focus:outline-none"
           value={value}
           autoFocus
           onClick={(e) => e.stopPropagation()}
@@ -139,10 +154,36 @@ function Panel({
           onKeyDown={onKeyDown}
         />
       ) : (
-        <p className="text-3xl md:text-5xl font-semibold text-center break-words max-w-full">
-          {value}
-        </p>
+        <FitText text={value} />
       )}
     </div>
+  )
+}
+
+function FitText({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    const el = ref.current
+    const parent = el?.parentElement
+    if (!el || !parent) return
+    let size = Math.min(112, Math.floor(parent.clientHeight * 0.42))
+    el.style.fontSize = `${size}px`
+    while (
+      size > 20 &&
+      (el.scrollHeight > parent.clientHeight - 16 || el.scrollWidth > parent.clientWidth - 16)
+    ) {
+      size -= 2
+      el.style.fontSize = `${size}px`
+    }
+  }, [text])
+
+  return (
+    <p
+      ref={ref}
+      className="font-semibold text-center leading-tight break-words max-w-full px-2"
+    >
+      {text}
+    </p>
   )
 }

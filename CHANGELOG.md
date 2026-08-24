@@ -2,6 +2,20 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.2] - 2026-08-24
+
+### Changed
+
+- App icon: Learn / Flip stretched to fill the two calendar panels
+- Presentation window matches calendar spec: two panels, page-flip motion, auto-fit text
+- Eye toggle uses icons; Run button uses play icon
+- Hide default Electron menu; detect system UI language
+
+### Fixed
+
+- Cover images load in packaged app
+- Broken placeholder characters in Main UI
+
 ## [1.0.1] - 2026-08-24
 
 ### Fixed

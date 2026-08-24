@@ -43,6 +43,9 @@ declare global {
       app: {
         getVersion: () => Promise<string>
       }
+      media: {
+        toDataUrl: (filePath: string) => Promise<string | null>
+      }
     }
   }
 }

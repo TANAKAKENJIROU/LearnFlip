@@ -5,6 +5,8 @@ import type { EntryRow, DeckWithStats } from '../types'
 import AddDeckModal from '../components/AddDeckModal'
 import DeckEditorModal from '../components/DeckEditorModal'
 import InlineText from '../components/InlineText'
+import { PlayIcon } from '../components/Icons'
+import CoverThumb from '../components/CoverThumb'
 
 export default function MainPage() {
   const { t, i18n } = useTranslation()
@@ -121,7 +123,7 @@ export default function MainPage() {
         <h1 className="text-xl font-bold text-gray-900">{t('app.name')}</h1>
         <select
           className="border rounded-lg px-3 py-1.5 text-sm"
-          value={i18n.language}
+          value={['vi', 'en', 'ja'].find((l) => i18n.language.startsWith(l)) ?? 'en'}
           onChange={(e) => void changeLanguage(e.target.value)}
           aria-label={t('app.language')}
         >
@@ -208,7 +210,10 @@ export default function MainPage() {
           disabled={selected.size === 0}
           onClick={() => void run()}
         >
-          ? {t('app.run')}
+          <span className="inline-flex items-center justify-center gap-2">
+            <PlayIcon className="w-6 h-6" />
+            {t('app.run')}
+          </span>
         </button>
       </main>
 
@@ -251,24 +256,16 @@ function DeckRow({
   onDelete: () => void
   t: (k: string) => string
 }) {
-  const coverSrc = deck.cover_path ? `file://${deck.cover_path.replace(/\\/g, '/')}` : null
-
   return (
     <div className="flex items-center gap-3 bg-white border rounded-xl p-3 hover:shadow-sm">
-      <input type="checkbox" checked={checked} onChange={onToggle} className="w-4 h-4" />
+      <input type="checkbox" checked={checked} onChange={onToggle} className="w-4 h-4 accent-primary" />
       <div className="w-16 h-10 rounded bg-gray-100 overflow-hidden flex-shrink-0">
-        {coverSrc ? (
-          <img src={coverSrc} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
-            LF
-          </div>
-        )}
+        <CoverThumb path={deck.cover_path} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{deck.name}</div>
         <div className="text-xs text-gray-500">
-          {deck.entryCount} {t('app.words')} ? {deck.visibleCount} {t('app.visible')}
+          {deck.entryCount} {t('app.words')} / {deck.visibleCount} {t('app.visible')}
         </div>
       </div>
       <button type="button" className="text-sm px-2 py-1 rounded hover:bg-gray-100" onClick={onEdit}>

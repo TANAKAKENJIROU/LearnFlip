@@ -13,6 +13,22 @@ body {
   font-family: Inter, 'Segoe UI', system-ui, sans-serif;
 }
 
+@keyframes calendar-flip {
+  from {
+    transform: rotateX(-12deg);
+    opacity: 0.55;
+  }
+  to {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.calendar-flip {
+  transform-origin: top center;
+  animation: calendar-flip 280ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

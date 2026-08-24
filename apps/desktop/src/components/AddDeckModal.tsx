@@ -162,8 +162,8 @@ function Modal({
       <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-auto">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-800">
-            ?
+          <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-800 text-xl leading-none">
+            Å~
           </button>
         </div>
         {children}
