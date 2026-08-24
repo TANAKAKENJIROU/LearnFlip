@@ -17,6 +17,7 @@ html.presentation-mode,
 body.presentation-mode,
 body.presentation-mode #root {
   background: transparent !important;
+  overflow: hidden;
 }
 
 .presentation-frame {
@@ -39,73 +40,76 @@ input {
 
 .resize-n {
   top: 0;
-  left: 10px;
-  right: 10px;
-  height: 8px;
+  left: 14px;
+  right: 14px;
+  height: 6px;
   cursor: ns-resize;
 }
 .resize-s {
   bottom: 0;
-  left: 10px;
-  right: 10px;
-  height: 8px;
+  left: 14px;
+  right: 14px;
+  height: 6px;
   cursor: ns-resize;
 }
 .resize-e {
-  top: 10px;
+  top: 14px;
   right: 0;
-  bottom: 10px;
-  width: 8px;
+  bottom: 14px;
+  width: 6px;
   cursor: ew-resize;
 }
 .resize-w {
-  top: 10px;
+  top: 14px;
   left: 0;
-  bottom: 10px;
-  width: 8px;
+  bottom: 14px;
+  width: 6px;
   cursor: ew-resize;
 }
 .resize-ne {
   top: 0;
   right: 0;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   cursor: nesw-resize;
 }
 .resize-nw {
   top: 0;
   left: 0;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   cursor: nwse-resize;
 }
 .resize-se {
   bottom: 0;
   right: 0;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   cursor: nwse-resize;
 }
 .resize-sw {
   bottom: 0;
   left: 0;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   cursor: nesw-resize;
 }
 
+/* Square book: two equal halves share the center seam as flip axis */
 .calendar-book {
-  width: 92%;
-  height: 92%;
-  display: flex;
-  flex-direction: column;
-  perspective: 1800px;
+  position: relative;
+  width: min(92vw, 92vh);
+  height: min(92vw, 92vh);
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  perspective: 2200px;
+  overflow: visible;
 }
 
 .paper-slot {
-  flex: 1 1 0;
-  min-height: 0;
   position: relative;
+  min-height: 0;
+  min-width: 0;
 }
 
 .paper-slot-top {
@@ -116,25 +120,33 @@ input {
   z-index: 1;
 }
 
-.paper-under {
+.paper-sheet {
   position: absolute;
   inset: 0;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.5);
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-radius: clamp(8px, 1.6%, 14px);
+  border: 1px solid rgba(148, 163, 184, 0.45);
   overflow: hidden;
-  box-shadow:
-    0 14px 32px rgba(15, 23, 42, 0.25),
-    0 3px 8px rgba(15, 23, 42, 0.14);
+}
+
+.paper-under {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+
+.paper-bottom-static {
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
 }
 
 .flip-leaf {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform-origin: center bottom;
+  /* Bottom edge of top half = exact center of the book */
+  transform-origin: 50% 100%;
   will-change: transform;
   pointer-events: none;
+  z-index: 3;
 }
 
 .flip-leaf.is-flipping {
@@ -155,55 +167,47 @@ input {
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: clamp(8px, 1.6%, 14px);
+  border: 1px solid rgba(148, 163, 184, 0.45);
   overflow: hidden;
-  box-shadow:
-    0 14px 32px rgba(15, 23, 42, 0.25),
-    0 3px 8px rgba(15, 23, 42, 0.14);
 }
 
 .flip-face-front {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
 }
 
 .flip-face-back {
   background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
   transform: rotateX(180deg);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
 }
 
-.paper-bottom-static {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.5);
-  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
-  overflow: hidden;
-  box-shadow:
-    0 14px 32px rgba(15, 23, 42, 0.22),
-    0 3px 8px rgba(15, 23, 42, 0.12);
-}
-
+/* Rings sit on the shared center seam without shifting half sizes */
 .calendar-binder-row {
+  position: absolute;
+  left: 1%;
+  right: 1%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: clamp(18px, 4%, 30px);
   display: flex;
   flex-direction: row;
   justify-content: space-evenly;
   align-items: center;
-  height: clamp(22px, 4.2%, 34px);
-  margin: -4px 2%;
-  z-index: 5;
-  position: relative;
+  z-index: 8;
+  pointer-events: none;
 }
 
 .calendar-ring {
-  width: clamp(14px, 2.4%, 22px);
-  height: clamp(20px, 3.2%, 30px);
+  width: clamp(12px, 2.2%, 20px);
+  height: clamp(18px, 3.2%, 28px);
   border-radius: 999px;
   border: 2.5px solid #64748b;
   background: radial-gradient(circle at 32% 28%, #f1f5f9 0%, #94a3b8 42%, #475569 100%);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.75),
-    0 1px 3px rgba(15, 23, 42, 0.35);
+    0 1px 2px rgba(15, 23, 42, 0.3);
   flex-shrink: 0;
 }
 
@@ -213,21 +217,23 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(8px, 3%, 28px);
+  padding: clamp(8px, 4%, 28px);
+  box-sizing: border-box;
 }
 
 .sheet-input {
   width: 100%;
   height: 100%;
-  font-size: clamp(1.25rem, 5vw, 3rem);
+  font-size: clamp(1.1rem, 4.5cqmin, 2.75rem);
   font-weight: 600;
   text-align: center;
   background: transparent;
   resize: none;
   border: 0;
   outline: none;
-  padding: clamp(8px, 3%, 28px);
+  padding: clamp(8px, 4%, 28px);
   color: #111827;
+  box-sizing: border-box;
 }
 
 @media (prefers-reduced-motion: reduce) {

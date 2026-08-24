@@ -121,7 +121,8 @@ function createPresentationWindow() {
     backgroundColor: '#00000000',
     hasShadow: false,
     frame: false,
-    resizable: true,
+    // Disable OS resize so dragging the center never changes size
+    resizable: false,
     maximizable: false,
     fullscreenable: false,
     autoHideMenuBar: true,
@@ -292,6 +293,7 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
     if (!win) return
     const b = win.getBounds()
+    // Position only ? never touch width/height
     win.setBounds(
       {
         x: Math.round(b.x + dx),
@@ -307,24 +309,24 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
     if (!win) return
     const b = win.getBounds()
-    let { x, y, width, height } = b
     const min = 420
-    if (edge.includes('e')) width = Math.max(min, width + dx)
-    if (edge.includes('s')) height = Math.max(min, height + dy)
-    if (edge.includes('w')) {
-      const next = Math.max(min, width - dx)
-      x += width - next
-      width = next
+    // Keep a fixed square aspect ratio (1:1)
+    let delta = 0
+    if (edge === 'e' || edge === 'w') {
+      delta = edge === 'e' ? dx : -dx
+    } else if (edge === 'n' || edge === 's') {
+      delta = edge === 's' ? dy : -dy
+    } else {
+      const ddx = edge.includes('e') ? dx : -dx
+      const ddy = edge.includes('s') ? dy : -dy
+      delta = Math.abs(ddx) >= Math.abs(ddy) ? ddx : ddy
     }
-    if (edge.includes('n')) {
-      const next = Math.max(min, height - dy)
-      y += height - next
-      height = next
-    }
-    win.setBounds(
-      { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) },
-      false,
-    )
+    const next = Math.max(min, Math.round(b.width + delta))
+    let x = b.x
+    let y = b.y
+    if (edge.includes('w')) x = b.x + b.width - next
+    if (edge.includes('n')) y = b.y + b.height - next
+    win.setBounds({ x: Math.round(x), y: Math.round(y), width: next, height: next }, false)
   })
 }
 

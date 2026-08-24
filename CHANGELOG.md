@@ -2,6 +2,16 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.10] - 2026-08-24
+
+### Fixed
+
+- Presentation stays square: resizing any edge scales width and height together
+- Dragging the center only moves the window (OS resize disabled; edges/corners only)
+- Top and bottom sheets are equal halves so the flip lands aligned on the center seam
+- Binder rings overlay the center line without shifting sheet geometry
+- Sheet shadows no longer create a mismatched Ågextra pageÅh behind the cards
+
 ## [1.0.9] - 2026-08-24
 
 ### Changed

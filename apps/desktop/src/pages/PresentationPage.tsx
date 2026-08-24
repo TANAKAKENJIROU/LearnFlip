@@ -151,6 +151,15 @@ export default function PresentationPage() {
     if (editing || e.button !== 0) return
     if ((e.target as HTMLElement).closest('.resize-handle')) return
     if ((e.target as HTMLElement).closest('textarea')) return
+    const margin = 10
+    if (
+      e.clientX <= margin ||
+      e.clientY <= margin ||
+      e.clientX >= window.innerWidth - margin ||
+      e.clientY >= window.innerHeight - margin
+    ) {
+      return
+    }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     dragRef.current = { active: true, moved: false, x: e.screenX, y: e.screenY }
   }
@@ -275,8 +284,14 @@ export default function PresentationPage() {
         role="presentation"
       >
         <div className="calendar-book">
+          <div className="calendar-binder-row" aria-hidden="true">
+            {Array.from({ length: 14 }, (_, i) => (
+              <span key={i} className="calendar-ring" />
+            ))}
+          </div>
+
           <div className="paper-slot paper-slot-top">
-            <div className="paper-under">
+            <div className="paper-sheet paper-under">
               {editing === 'term' ? (
                 <textarea
                   className="sheet-input presentation-nodrag"
@@ -315,14 +330,8 @@ export default function PresentationPage() {
             )}
           </div>
 
-          <div className="calendar-binder-row" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span key={i} className="calendar-ring" />
-            ))}
-          </div>
-
           <div className="paper-slot paper-slot-bottom">
-            <div className="paper-bottom-static">
+            <div className="paper-sheet paper-bottom-static">
               {editing === 'meaning' ? (
                 <textarea
                   className="sheet-input text-blue-900 presentation-nodrag"
@@ -360,11 +369,12 @@ function FitText({ text, tone }: { text: string; tone: 'dark' | 'blue' }) {
     const parent = el?.parentElement
     if (!el || !parent) return
     const resize = () => {
-      let size = Math.min(parent.clientHeight * 0.42, parent.clientWidth * 0.14, 120)
+      const pad = Math.max(12, Math.floor(Math.min(parent.clientWidth, parent.clientHeight) * 0.06))
+      let size = Math.min(parent.clientHeight * 0.36, parent.clientWidth * 0.12, 110)
       el.style.fontSize = `${size}px`
       while (
         size > 14 &&
-        (el.scrollHeight > parent.clientHeight - 8 || el.scrollWidth > parent.clientWidth - 8)
+        (el.scrollHeight > parent.clientHeight - pad || el.scrollWidth > parent.clientWidth - pad)
       ) {
         size -= 1
         el.style.fontSize = `${size}px`
