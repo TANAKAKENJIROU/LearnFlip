@@ -295,12 +295,6 @@ export default function PresentationPage() {
         role="presentation"
       >
         <div className="calendar-book">
-          <div className="calendar-binder-row" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span key={i} className="calendar-ring" />
-            ))}
-          </div>
-
           <div className="paper-slot paper-slot-top">
             <div className="paper-sheet paper-under">
               {editing === 'term' ? (
@@ -339,6 +333,12 @@ export default function PresentationPage() {
                 </div>
               </div>
             )}
+          </div>
+
+          <div className="calendar-binder-row" aria-hidden="true">
+            {Array.from({ length: 14 }, (_, i) => (
+              <span key={i} className="calendar-ring" />
+            ))}
           </div>
 
           <div className="paper-slot paper-slot-bottom">

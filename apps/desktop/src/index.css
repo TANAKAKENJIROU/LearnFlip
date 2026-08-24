@@ -135,13 +135,13 @@ input {
   cursor: nesw-resize;
 }
 
-/* Square book: two equal halves share the center seam as flip axis */
+/* Square book: two equal halves with a small gap between them */
 .calendar-book {
   position: relative;
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: 1fr 6px 1fr;
   perspective: 2200px;
   overflow: visible;
 }
@@ -164,8 +164,18 @@ input {
 .paper-sheet {
   position: absolute;
   inset: 0;
-  border-radius: 0;
   overflow: hidden;
+}
+
+/* Top page: round only the two inner (bottom) corners */
+.paper-slot-top .paper-sheet,
+.paper-slot-top .flip-face {
+  border-radius: 0 0 12px 12px;
+}
+
+/* Bottom page: round only the two inner (top) corners */
+.paper-slot-bottom .paper-sheet {
+  border-radius: 12px 12px 0 0;
 }
 
 .paper-under,
@@ -217,7 +227,7 @@ html.theme-dark .sheet-input {
 }
 
 .flip-leaf.is-flipping {
-  animation: page-flip-down 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: page-flip-down 1120ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes page-flip-down {
@@ -234,7 +244,6 @@ html.theme-dark .sheet-input {
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: 0;
   overflow: hidden;
 }
 
@@ -242,14 +251,8 @@ html.theme-dark .sheet-input {
   transform: rotateX(180deg);
 }
 
-/* Rings sit on the shared center seam without shifting half sizes */
+/* Rings sit in the gap row of the grid */
 .calendar-binder-row {
-  position: absolute;
-  left: 1%;
-  right: 1%;
-  top: 50%;
-  transform: translateY(-50%);
-  height: clamp(18px, 4%, 30px);
   display: flex;
   flex-direction: row;
   justify-content: space-evenly;

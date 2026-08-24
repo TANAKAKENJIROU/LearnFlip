@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildPlaylist } from '@learnflip/core'
 import type { EntryRow, DeckWithStats } from '../types'
@@ -22,6 +22,8 @@ export default function MainPage() {
   const [editDeckId, setEditDeckId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [editEntryId, setEditEntryId] = useState<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const load = async () => {
     if (!window.learnflip) return
@@ -67,6 +69,18 @@ export default function MainPage() {
     }, 200)
     return () => clearTimeout(timer)
   }, [search])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const toggleSelect = (id: string) => {
     setSelected((prev) => {
@@ -202,6 +216,7 @@ export default function MainPage() {
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-6 space-y-6">
         <input
+          ref={searchRef}
           type="search"
           className="w-full border rounded-xl px-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
           placeholder={t('app.searchPlaceholder')}
@@ -212,22 +227,17 @@ export default function MainPage() {
         {searchResults.length > 0 && (
           <div className="border rounded-xl bg-white divide-y max-h-48 overflow-auto">
             {searchResults.map((row) => (
-              <div key={row.id} className="px-4 py-2 text-sm flex gap-3">
-                <InlineText
-                  value={row.term}
-                  onSave={async (v) => {
-                    await api.entries.update(row.id, { term: v })
-                    await syncRunningContent()
-                  }}
-                />
+              <div
+                key={row.id}
+                className="px-4 py-2 text-sm flex gap-3 cursor-pointer hover:bg-gray-50"
+                onDoubleClick={() => {
+                  setEditDeckId(row.deck_id)
+                  setEditEntryId(row.id)
+                }}
+              >
+                <span className="truncate flex-1">{row.term}</span>
                 <span className="text-gray-400">|</span>
-                <InlineText
-                  value={row.meaning}
-                  onSave={async (v) => {
-                    await api.entries.update(row.id, { meaning: v })
-                    await syncRunningContent()
-                  }}
-                />
+                <span className="truncate flex-1">{row.meaning}</span>
               </div>
             ))}
           </div>
@@ -303,10 +313,15 @@ export default function MainPage() {
       {editDeckId && (
         <DeckEditorModal
           deckId={editDeckId}
-          onClose={() => setEditDeckId(null)}
+          scrollToEntryId={editEntryId}
+          onClose={() => {
+            setEditDeckId(null)
+            setEditEntryId(null)
+          }}
           onLiveChange={() => void syncRunningContent()}
           onSaved={() => {
             setEditDeckId(null)
+            setEditEntryId(null)
             void load().then(() => syncRunningContent())
           }}
         />

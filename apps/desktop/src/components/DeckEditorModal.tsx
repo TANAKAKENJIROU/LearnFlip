@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeckRow, EntryRow, DeckWithStats } from '../types'
 import InlineText from './InlineText'
@@ -7,11 +7,13 @@ import { EyeOpenIcon, EyeClosedIcon, CloseIcon } from './Icons'
 
 export default function DeckEditorModal({
   deckId,
+  scrollToEntryId,
   onClose,
   onSaved,
   onLiveChange,
 }: {
   deckId: string
+  scrollToEntryId?: string | null
   onClose: () => void
   onSaved: () => void
   onLiveChange?: () => void
@@ -21,6 +23,7 @@ export default function DeckEditorModal({
   const [deck, setDeck] = useState<DeckRow | null>(null)
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [name, setName] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
 
   const load = async () => {
     const decks = (await api.decks.list()) as DeckWithStats[]
@@ -40,6 +43,12 @@ export default function DeckEditorModal({
   useEffect(() => {
     void load()
   }, [deckId])
+
+  useEffect(() => {
+    if (!scrollToEntryId || entries.length === 0) return
+    const el = listRef.current?.querySelector(`[data-entry-id="${scrollToEntryId}"]`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [scrollToEntryId, entries])
 
   const saveMeta = async () => {
     await api.decks.update(deckId, { name: name.trim() })
@@ -100,9 +109,13 @@ export default function DeckEditorModal({
           onChange={(e) => setName(e.target.value)}
         />
 
-        <div className="border rounded-xl divide-y max-h-64 overflow-auto mb-4">
+        <div className="border rounded-xl divide-y max-h-64 overflow-auto mb-4" ref={listRef}>
           {entries.map((entry) => (
-            <div key={entry.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+            <div
+              key={entry.id}
+              data-entry-id={entry.id}
+              className={`flex items-center gap-2 px-3 py-2 text-sm ${entry.id === scrollToEntryId ? 'bg-yellow-100' : ''}`}
+            >
               <button
                 type="button"
                 className="w-8 h-8 flex items-center justify-center text-gray-600 hover:text-primary"
