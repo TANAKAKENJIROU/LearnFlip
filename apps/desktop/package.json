@@ -1,0 +1,15 @@
+{
+  "name": "@learnflip/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LearnFlip desktop app (Tauri 2 + React) ? scaffold phase",
+  "scripts": {
+    "dev": "echo \"Tauri scaffold coming in 0.2.0\" && exit 0",
+    "build": "echo \"Tauri build coming in 0.2.0\" && exit 0",
+    "typecheck": "echo \"ok\"",
+    "lint": "echo \"ok\""
+  },
+  "dependencies": {
+    "@learnflip/core": "workspace:*"
+  }
+}

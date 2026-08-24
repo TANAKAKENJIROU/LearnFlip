@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LearnFlip app icon  1024×1024 master
+  Two rectangles like the presentation UI: top "Lear", bottom "Flip"
+  Export: 512, 256, 128, 64, 32, 16 PNG + .ico (Windows) + .icns (macOS)
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <!-- Rounded app canvas -->
+  <rect width="1024" height="1024" rx="224" fill="#F3F4F6"/>
+
+  <!-- Outer frame (calendar book) -->
+  <rect x="112" y="96" width="800" height="832" rx="48" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="8"/>
+
+  <!-- Top panel  term -->
+  <rect x="160" y="144" width="704" height="360" rx="32" fill="#FFFFFF" stroke="#2563EB" stroke-width="10"/>
+  <text x="512" y="360"
+        text-anchor="middle"
+        font-family="Inter, Segoe UI, system-ui, sans-serif"
+        font-size="120"
+        font-weight="700"
+        fill="#1F2937">Lear</text>
+
+  <!-- Divider groove -->
+  <rect x="160" y="516" width="704" height="8" rx="4" fill="#E5E7EB"/>
+
+  <!-- Bottom panel  meaning -->
+  <rect x="160" y="536" width="704" height="360" rx="32" fill="#EFF6FF" stroke="#2563EB" stroke-width="10"/>
+  <text x="512" y="752"
+        text-anchor="middle"
+        font-family="Inter, Segoe UI, system-ui, sans-serif"
+        font-size="120"
+        font-weight="700"
+        fill="#1D4ED8">Flip</text>
+</svg>
