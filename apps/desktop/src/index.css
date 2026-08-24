@@ -167,6 +167,15 @@ input {
   overflow: hidden;
 }
 
+/* Keep a symmetric 4px separation around the center axis. */
+.paper-slot-top .paper-sheet {
+  bottom: 2px;
+}
+
+.paper-slot-bottom .paper-sheet {
+  top: 2px;
+}
+
 .paper-under,
 .flip-face-front {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
@@ -260,7 +269,7 @@ html.theme-dark .sheet-input {
   top: 50%;
   height: clamp(18px, 4%, 30px);
   transform: translateY(-50%);
-  z-index: 8;
+  z-index: 12;
 }
 
 /* Top half of rings rides with the flipping leaf */
@@ -268,14 +277,14 @@ html.theme-dark .sheet-input {
   bottom: 0;
   height: clamp(18px, 4%, 30px);
   transform: translateY(50%);
-  z-index: 4;
+  z-index: 13;
   clip-path: inset(0 0 50% 0);
 }
 
-/* While flipping, static rings keep only the bottom half so halves meet on the axis */
+/* While flipping, the static row stays above pages but only shows its lower half. */
 .calendar-book.is-flipping .calendar-binder-row {
   clip-path: inset(50% 0 0 0);
-  z-index: 1;
+  z-index: 12;
 }
 
 .calendar-ring {

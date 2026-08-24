@@ -369,11 +369,6 @@ export default function PresentationPage() {
                 <div className="sheet-content">
                   <FitText text={currentMeaning} tone="meaning" />
                 </div>
-                <div className="flip-binder" aria-hidden="true">
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <span key={i} className="calendar-ring" />
-                  ))}
-                </div>
               </div>
             </div>
           )}
