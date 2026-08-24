@@ -32,6 +32,7 @@ let presentationSession: PresentationSession | null = null
 const isDev = !app.isPackaged
 
 // Must run before any BrowserWindow so Windows jump lists use LearnFlip, not Electron
+app.setName('LearnFlip')
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.learnflip.app')
 }
@@ -75,7 +76,8 @@ function getAppIcon() {
   ]
   for (const iconPath of candidates) {
     if (fs.existsSync(iconPath)) {
-      return nativeImage.createFromPath(iconPath)
+      const img = nativeImage.createFromPath(iconPath)
+      if (!img.isEmpty()) return img
     }
   }
   return undefined

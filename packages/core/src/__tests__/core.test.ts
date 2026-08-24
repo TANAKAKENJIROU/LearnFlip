@@ -82,6 +82,33 @@ describe('PlaybackController', () => {
     pc.stop()
   })
 
+  it('does not advance while locked during a flip', () => {
+    vi.useFakeTimers()
+    const pc = new PlaybackController()
+    const seen: string[] = []
+    pc.onCardChange((c) => seen.push(c.term))
+    pc.start(
+      [
+        { entryId: '1', term: 'one', meaning: '1' },
+        { entryId: '2', term: 'two', meaning: '2' },
+        { entryId: '3', term: 'three', meaning: '3' },
+      ],
+      500,
+    )
+    expect(seen).toEqual(['one'])
+    vi.advanceTimersByTime(500)
+    expect(seen).toEqual(['one', 'two'])
+    pc.lockAdvance()
+    vi.advanceTimersByTime(5000)
+    expect(seen).toEqual(['one', 'two'])
+    pc.unlockAdvance()
+    vi.advanceTimersByTime(499)
+    expect(seen).toEqual(['one', 'two'])
+    vi.advanceTimersByTime(1)
+    expect(seen).toEqual(['one', 'two', 'three'])
+    pc.stop()
+  })
+
   it('keeps the current entry when the playlist is replaced', () => {
     const pc = new PlaybackController()
     const seen: string[] = []

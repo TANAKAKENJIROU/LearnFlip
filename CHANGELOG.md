@@ -2,6 +2,13 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.15] - 2026-08-24
+
+### Fixed
+
+- Short intervals (e.g. 0.5s) no longer stop after one flip: the playlist timer pauses for the flip animation, then resumes
+- Windows taskbar / jump list branding uses LearnFlip name and icon (app.setName, AUMID, exe metadata, asar package name)
+
 ## [1.0.14] - 2026-08-24
 
 ### Fixed

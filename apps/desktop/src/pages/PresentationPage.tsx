@@ -18,12 +18,12 @@ export default function PresentationPage() {
   const [currentMeaning, setCurrentMeaning] = useState('')
   const [outgoingTerm, setOutgoingTerm] = useState('')
   const [flipping, setFlipping] = useState(false)
+  const [flipKey, setFlipKey] = useState(0)
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
   const wasRunningRef = useRef(false)
   const firstCardRef = useRef(true)
   const flippingRef = useRef(false)
-  const pendingRef = useRef<Card | null>(null)
   const currentRef = useRef<Card | null>(null)
   const resizeRef = useRef<{ edge: ResizeEdge; x: number; y: number } | null>(null)
   const dragRef = useRef<{ active: boolean; moved: boolean; raf: number; x: number; y: number } | null>(
@@ -77,9 +77,13 @@ export default function PresentationPage() {
         showSilent(next)
         return
       }
+      // Hold the playlist timer for the whole flip so short intervals (0.5s)
+      // cannot race ahead of the ~1.1s animation and stall the UI.
       flippingRef.current = true
+      controller.lockAdvance()
       setOutgoingTerm(prev.term)
       showSilent(next)
+      setFlipKey((k) => k + 1)
       setFlipping(true)
     }
 
@@ -94,10 +98,7 @@ export default function PresentationPage() {
         showSilent(next)
         return
       }
-      if (flippingRef.current) {
-        pendingRef.current = next
-        return
-      }
+      if (flippingRef.current) return
       startFlip(next)
     }
 
@@ -128,30 +129,13 @@ export default function PresentationPage() {
     }
   }, [])
 
-  const finishFlip = () => {
+  const finishFlip = (e: React.AnimationEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return
+    if (!flippingRef.current) return
     flippingRef.current = false
     setFlipping(false)
-    const queued = pendingRef.current
-    pendingRef.current = null
-    if (queued) {
-      requestAnimationFrame(() => {
-        const prev = currentRef.current
-        if (!prev || prev.entryId === queued.entryId) {
-          currentRef.current = queued
-          setCard(queued)
-          setCurrentTerm(queued.term)
-          setCurrentMeaning(queued.meaning)
-          return
-        }
-        flippingRef.current = true
-        setOutgoingTerm(prev.term)
-        currentRef.current = queued
-        setCard(queued)
-        setCurrentTerm(queued.term)
-        setCurrentMeaning(queued.meaning)
-        setFlipping(true)
-      })
-    }
+    // Resume the interval only after the flip has fully settled.
+    controllerRef.current.unlockAdvance()
   }
 
   const onDragDown = (e: React.PointerEvent) => {
@@ -354,7 +338,7 @@ export default function PresentationPage() {
           </div>
 
           {flipping && (
-            <div className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
+            <div key={flipKey} className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
               <div className="flip-face flip-face-front">
                 <div className="flip-paper">
                   <div className="sheet-content">
