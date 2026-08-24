@@ -1,8 +1,9 @@
 {
   "name": "@learnflip/desktop",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
+  "author": "TANAKAKENJIROU",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
@@ -13,7 +14,8 @@
     "build:icon": "node scripts/generate-icon.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "echo ok",
-    "package": "pnpm run build && electron-builder"
+    "package": "pnpm run build && electron-builder --win && node scripts/clean-release.mjs",
+    "package:clean": "node scripts/clean-release.mjs"
   },
   "dependencies": {
     "i18next": "^24.2.2",
@@ -67,10 +69,23 @@
     "extraResources": [],
     "npmRebuild": false,
     "nodeGypRebuild": false,
+    "afterPack": "./scripts/after-pack.mjs",
     "win": {
       "target": ["dir", "nsis"],
       "signAndEditExecutable": false,
       "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "differentialPackage": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LearnFlip"
     }
   }
 }

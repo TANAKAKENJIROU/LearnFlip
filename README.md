@@ -14,14 +14,19 @@ pnpm dev
 
 ```bash
 pnpm build
-pnpm --filter @learnflip/desktop package   # Windows installer
+pnpm --filter @learnflip/desktop package   # Windows: portable + installer
 ```
+
+Artifacts in `apps/desktop/release/`:
+
+- `win-unpacked/LearnFlip.exe` ? run without installing
+- `LearnFlip Setup x.y.z.exe` ? install on the PC
 
 ## Versioning
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **1.0.11** (desktop MVP)
+Current: **1.0.12** (desktop MVP)
 
 ## Features (0.2.0)
 

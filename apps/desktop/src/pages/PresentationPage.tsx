@@ -319,20 +319,6 @@ export default function PresentationPage() {
                 </div>
               )}
             </div>
-            {flipping && (
-              <div className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
-                <div className="flip-face flip-face-front">
-                  <div className="sheet-content">
-                    <FitText text={outgoingTerm} tone="term" />
-                  </div>
-                </div>
-                <div className="flip-face flip-face-back flip-face-back-fill">
-                  <div className="sheet-content">
-                    <FitText text={currentMeaning} tone="meaning" />
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="calendar-binder-row" aria-hidden="true">
@@ -366,6 +352,21 @@ export default function PresentationPage() {
               )}
             </div>
           </div>
+
+          {flipping && (
+            <div className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
+              <div className="flip-face flip-face-front">
+                <div className="sheet-content">
+                  <FitText text={outgoingTerm} tone="term" />
+                </div>
+              </div>
+              <div className="flip-face flip-face-back flip-face-back-fill">
+                <div className="sheet-content">
+                  <FitText text={currentMeaning} tone="meaning" />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

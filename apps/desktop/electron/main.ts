@@ -60,9 +60,20 @@ function detectUiLanguage(): string {
 }
 
 function getAppIcon() {
-  const iconPath = path.join(__dirname, '../build/icon.png')
-  if (!fs.existsSync(iconPath)) return undefined
-  return nativeImage.createFromPath(iconPath)
+  const candidates = [
+    path.join(__dirname, '../build/icon.ico'),
+    path.join(__dirname, '../build/icon.png'),
+    path.join(process.resourcesPath, 'build/icon.ico'),
+    path.join(process.resourcesPath, 'build/icon.png'),
+    path.join(process.resourcesPath, 'icon.ico'),
+    path.join(process.resourcesPath, 'icon.png'),
+  ]
+  for (const iconPath of candidates) {
+    if (fs.existsSync(iconPath)) {
+      return nativeImage.createFromPath(iconPath)
+    }
+  }
+  return undefined
 }
 
 function getPreloadPath() {
@@ -357,6 +368,9 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.learnflip.app')
+  }
   Menu.setApplicationMenu(null)
   try {
     registerAppProtocol()

@@ -34,4 +34,9 @@ fs.writeFileSync(path.join(outDir, 'icon.png'), pngBuffers[0])
 const ico = await pngToIco(pngBuffers)
 fs.writeFileSync(path.join(outDir, 'icon.ico'), ico)
 
-console.log('Generated build/icon.png and build/icon.ico')
+const publicDir = path.join(root, 'public')
+fs.mkdirSync(publicDir, { recursive: true })
+fs.writeFileSync(path.join(publicDir, 'icon.png'), pngBuffers[0])
+fs.writeFileSync(path.join(publicDir, 'favicon.ico'), ico)
+
+console.log('Generated build/icon.png, build/icon.ico, public/icon.png, public/favicon.ico')

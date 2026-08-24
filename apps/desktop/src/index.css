@@ -135,13 +135,13 @@ input {
   cursor: nesw-resize;
 }
 
-/* Square book: two equal halves with a small gap between them */
+/* Square book: two equal halves; rings sit on the exact center axis */
 .calendar-book {
   position: relative;
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-rows: 1fr 6px 1fr;
+  grid-template-rows: 1fr 1fr;
   perspective: 2200px;
   overflow: visible;
 }
@@ -163,11 +163,21 @@ input {
 
 .paper-sheet {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
   overflow: hidden;
 }
 
+/* Small visual gap around the ring axis; outer corners stay square */
+.paper-slot-top .paper-sheet {
+  top: 0;
+  bottom: 4px;
+}
 
+.paper-slot-bottom .paper-sheet {
+  top: 4px;
+  bottom: 0;
+}
 .paper-under,
 .flip-face-front {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
@@ -207,12 +217,16 @@ html.theme-dark .sheet-input {
 
 .flip-leaf {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  /* Top half of the whole book; bottom edge = binder rings */
+  height: 50%;
   transform-style: preserve-3d;
-  transform-origin: 50% 50%;
+  transform-origin: 50% 100%;
   will-change: transform;
   pointer-events: none;
-  z-index: 3;
+  z-index: 6;
 }
 
 .flip-leaf.is-flipping {
@@ -240,8 +254,14 @@ html.theme-dark .sheet-input {
   transform: rotateX(180deg);
 }
 
-/* Rings sit in the gap row of the grid */
+/* Rings sit on the exact center between the two pages */
 .calendar-binder-row {
+  position: absolute;
+  left: 1%;
+  right: 1%;
+  top: 50%;
+  height: clamp(18px, 4%, 30px);
+  transform: translateY(-50%);
   display: flex;
   flex-direction: row;
   justify-content: space-evenly;

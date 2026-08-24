@@ -2,6 +2,17 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.12] - 2026-08-24
+
+### Fixed
+
+- Windows executable, installer, and window icons use the LearnFlip logo instead of the default Electron icon
+- Page flip axis is the binder rings at the center of the two pages so the top sheet lands on the bottom sheet
+
+### Changed
+
+- Release output keeps two artifacts: portable `win-unpacked` and the NSIS installer
+
 ## [1.0.11] - 2026-08-24
 
 ### Added
