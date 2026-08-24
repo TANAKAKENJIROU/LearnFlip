@@ -99,7 +99,11 @@ export class DatabaseService {
     const wasmPath = app.isPackaged
       ? path.join(process.resourcesPath, 'app.asar.unpacked', 'dist-electron', 'sql-wasm.wasm')
       : path.join(__dirname, 'sql-wasm.wasm')
-    const SQL = await initSqlJs({ locateFile: () => wasmPath })
+    if (!fs.existsSync(wasmPath)) {
+      throw new Error(`sql.js WASM not found at ${wasmPath}`)
+    }
+    const wasmBinary = fs.readFileSync(wasmPath)
+    const SQL = await initSqlJs({ wasmBinary })
     const raw = fs.existsSync(dbPath)
       ? new SQL.Database(new Uint8Array(fs.readFileSync(dbPath)))
       : new SQL.Database()
@@ -147,39 +151,6 @@ export class DatabaseService {
       CREATE INDEX IF NOT EXISTS idx_entries_deck ON entries(deck_id);
       CREATE INDEX IF NOT EXISTS idx_entries_visible ON entries(visible);
     `)
-    this.ensureFts()
-  }
-
-  private ensureFts() {
-    const exists = this.db
-      .prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='entries_fts'`)
-      .get()
-    if (!exists) {
-      this.db.exec(`
-        CREATE VIRTUAL TABLE entries_fts USING fts5(
-          term, meaning, entry_id UNINDEXED, deck_id UNINDEXED
-        );
-      `)
-      const all = this.db.prepare('SELECT id, deck_id, term, meaning FROM entries').all() as {
-        id: string
-        deck_id: string
-        term: string
-        meaning: string
-      }[]
-      for (const r of all) {
-        this.db
-          .prepare('INSERT INTO entries_fts(term, meaning, entry_id, deck_id) VALUES (?, ?, ?, ?)')
-          .run(r.term, r.meaning, r.id, r.deck_id)
-      }
-      this.flush()
-    }
-  }
-
-  private syncFts(entryId: string, deckId: string, term: string, meaning: string) {
-    this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(entryId)
-    this.db
-      .prepare('INSERT INTO entries_fts(term, meaning, entry_id, deck_id) VALUES (?, ?, ?, ?)')
-      .run(term, meaning, entryId, deckId)
   }
 
   getSetting<T>(key: string, fallback: T): T {
@@ -278,7 +249,6 @@ export class DatabaseService {
         'INSERT INTO entries(id, deck_id, term, meaning, sort_order) VALUES (?, ?, ?, ?, ?)',
       )
       .run(id, deckId, term.trim(), meaning.trim(), order)
-    this.syncFts(id, deckId, term.trim(), meaning.trim())
     this.touchDeck(deckId)
     this.flush()
     return this.db.prepare('SELECT * FROM entries WHERE id = ?').get(id) as unknown as EntryRow
@@ -302,7 +272,6 @@ export class DatabaseService {
           'INSERT INTO entries(id, deck_id, term, meaning, sort_order) VALUES (?, ?, ?, ?, ?)',
         )
         .run(id, deckId, term, meaning, order++)
-      this.syncFts(id, deckId, term, meaning)
     }
     this.touchDeck(deckId)
     this.flush()
@@ -321,7 +290,6 @@ export class DatabaseService {
         `UPDATE entries SET term = ?, meaning = ?, visible = ?, updated_at = datetime('now') WHERE id = ?`,
       )
       .run(term, meaning, visible, id)
-    this.syncFts(id, row.deck_id, term, meaning)
     this.touchDeck(row.deck_id)
     this.flush()
   }
@@ -331,7 +299,6 @@ export class DatabaseService {
       | { deck_id: string }
       | undefined
     this.db.prepare('DELETE FROM entries WHERE id = ?').run(id)
-    this.db.prepare('DELETE FROM entries_fts WHERE entry_id = ?').run(id)
     if (row) this.touchDeck(row.deck_id)
     this.flush()
   }
@@ -339,36 +306,16 @@ export class DatabaseService {
   searchEntries(query: string, deckIds?: string[], limit = 100): EntryRow[] {
     const q = query.trim()
     if (!q) return []
-    const ftsQuery = q
-      .split(/\s+/)
-      .map((w) => `"${w.replace(/"/g, '""')}"*`)
-      .join(' AND ')
-    let sql = `
-      SELECT e.* FROM entries_fts f
-      JOIN entries e ON e.id = f.entry_id
-      WHERE entries_fts MATCH ?
-    `
-    const params: SqlValue[] = [ftsQuery]
+    const like = `%${q}%`
+    let sql = `SELECT * FROM entries WHERE (term LIKE ? OR meaning LIKE ?)`
+    const params: SqlValue[] = [like, like]
     if (deckIds && deckIds.length > 0) {
-      sql += ` AND e.deck_id IN (${deckIds.map(() => '?').join(',')})`
+      sql += ` AND deck_id IN (${deckIds.map(() => '?').join(',')})`
       params.push(...deckIds)
     }
-    sql += ' ORDER BY rank LIMIT ?'
+    sql += ' LIMIT ?'
     params.push(limit)
-    try {
-      return this.db.prepare(sql).all(...params) as unknown as EntryRow[]
-    } catch {
-      const like = `%${q}%`
-      let fallback = `SELECT * FROM entries WHERE (term LIKE ? OR meaning LIKE ?)`
-      const fp: SqlValue[] = [like, like]
-      if (deckIds && deckIds.length > 0) {
-        fallback += ` AND deck_id IN (${deckIds.map(() => '?').join(',')})`
-        fp.push(...deckIds)
-      }
-      fallback += ' LIMIT ?'
-      fp.push(limit)
-      return this.db.prepare(fallback).all(...fp) as unknown as EntryRow[]
-    }
+    return this.db.prepare(sql).all(...params) as unknown as EntryRow[]
   }
 
   deckStats(deckId: string) {

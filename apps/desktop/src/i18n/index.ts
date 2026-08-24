@@ -10,7 +10,7 @@ void i18n.use(initReactI18next).init({
     en: { translation: en },
     ja: { translation: ja },
   },
-  lng: 'vi',
+  lng: 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 })

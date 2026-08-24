@@ -125,9 +125,9 @@ export default function MainPage() {
           onChange={(e) => void changeLanguage(e.target.value)}
           aria-label={t('app.language')}
         >
-          <option value="vi">Vietnamese</option>
-          <option value="en">English</option>
-          <option value="ja">Japanese</option>
+          <option value="vi">{t('app.langVi')}</option>
+          <option value="en">{t('app.langEn')}</option>
+          <option value="ja">{t('app.langJa')}</option>
         </select>
       </header>
 

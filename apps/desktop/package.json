@@ -1,14 +1,15 @@
 {
   "name": "@learnflip/desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
     "dev": "pnpm run build:electron && concurrently -k \"vite\" \"wait-on http://127.0.0.1:5173 && electron .\"",
-    "build": "pnpm run build:electron && vite build",
-    "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=esm --outdir=dist-electron --external:electron && node scripts/copy-sql-wasm.mjs",
+    "build": "pnpm run build:icon && pnpm run build:electron && vite build",
+    "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=esm --outdir=dist-electron --external:electron --external:sql.js && node scripts/copy-sql-wasm.mjs",
+    "build:icon": "node scripts/generate-icon.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "echo ok",
     "package": "pnpm run build && electron-builder"
@@ -40,7 +41,10 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
     "vite": "^6.0.11",
-    "wait-on": "^8.0.2"
+    "wait-on": "^8.0.2",
+    "sharp": "^0.33.5",
+    "png-to-ico": "^2.1.8",
+    "@resvg/resvg-js": "^2.6.2"
   },
   "build": {
     "appId": "com.learnflip.app",
@@ -51,6 +55,8 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
+      "build/icon.ico",
+      "build/icon.png",
       "package.json"
     ],
     "asar": true,
@@ -62,7 +68,8 @@
     "nodeGypRebuild": false,
     "win": {
       "target": ["dir", "portable"],
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
     }
   }
 }

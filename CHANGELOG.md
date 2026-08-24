@@ -2,6 +2,22 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.1] - 2026-08-24
+
+### Fixed
+
+- App failed to start: sql.js does not support FTS5 (removed FTS, use LIKE search)
+- sql.js bundled incorrectly causing `Dynamic require of node:fs` error (external module)
+- Renderer failed to load in production (custom `app://` protocol for Vite ES modules)
+- Windows file URL loading issues
+
+### Added
+
+- Custom app icon (Lear/Flip two-panel design) generated from SVG
+- Vietnamese locale with proper diacritics (Unicode escapes)
+- System locale detection for UI language (vi / ja / en)
+- Localized language selector labels
+
 ## [1.0.0] - 2026-08-24
 
 ### Added

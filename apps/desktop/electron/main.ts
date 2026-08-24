@@ -3,10 +3,13 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  nativeImage,
+  net,
+  protocol,
 } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import Papa from 'papaparse'
 import { createDatabaseService, type DatabaseService } from './database.js'
 
@@ -26,13 +29,52 @@ let presentationSession: PresentationSession | null = null
 
 const isDev = !app.isPackaged
 
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'app',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+])
+
+function registerAppProtocol() {
+  protocol.handle('app', (request) => {
+    const { pathname } = new URL(request.url)
+    const relativePath = pathname === '/' ? '/index.html' : pathname
+    const filePath = path.join(__dirname, '../dist', decodeURIComponent(relativePath))
+    return net.fetch(pathToFileURL(filePath).toString())
+  })
+}
+
+function detectUiLanguage(): string {
+  const locale = app.getLocale().toLowerCase()
+  if (locale.startsWith('vi')) return 'vi'
+  if (locale.startsWith('ja')) return 'ja'
+  return 'en'
+}
+
+function getAppIcon() {
+  const iconPath = path.join(__dirname, '../build/icon.png')
+  if (!fs.existsSync(iconPath)) return undefined
+  return nativeImage.createFromPath(iconPath)
+}
+
 function getPreloadPath() {
   return path.join(__dirname, 'preload.js')
 }
 
-function getRendererUrl(hash = '') {
-  if (isDev) return `http://127.0.0.1:5173/#${hash}`
-  return `file://${path.join(__dirname, '../dist/index.html')}#${hash}`
+function loadRenderer(win: BrowserWindow, hash = '') {
+  if (isDev) {
+    void win.loadURL(`http://127.0.0.1:5173/#${hash}`)
+    return
+  }
+  const cleanHash = hash.replace(/^\/?/, '')
+  const url = cleanHash ? `app://local/index.html#${cleanHash}` : 'app://local/index.html'
+  void win.loadURL(url)
 }
 
 function createMainWindow() {
@@ -42,6 +84,7 @@ function createMainWindow() {
     minWidth: 900,
     minHeight: 640,
     title: 'LearnFlip',
+    icon: getAppIcon(),
     webPreferences: {
       preload: getPreloadPath(),
       contextIsolation: true,
@@ -50,7 +93,7 @@ function createMainWindow() {
     },
   })
 
-  mainWindow.loadURL(getRendererUrl('/'))
+  loadRenderer(mainWindow, '/')
   mainWindow.on('closed', () => {
     mainWindow = null
     if (presentationWindow) presentationWindow.close()
@@ -69,6 +112,7 @@ function createPresentationWindow() {
     minWidth: 480,
     minHeight: 400,
     title: 'LearnFlip',
+    icon: getAppIcon(),
     backgroundColor: '#F9FAFB',
     autoHideMenuBar: true,
     webPreferences: {
@@ -79,7 +123,7 @@ function createPresentationWindow() {
     },
   })
 
-  presentationWindow.loadURL(getRendererUrl('/presentation'))
+  loadRenderer(presentationWindow, '/presentation')
   presentationWindow.on('closed', () => {
     presentationWindow = null
     presentationSession = null
@@ -88,13 +132,20 @@ function createPresentationWindow() {
 }
 
 function registerIpc() {
-  ipcMain.handle('settings:getAll', () => ({
-    uiLanguage: db.getSetting('uiLanguage', 'vi'),
-    intervalMs: db.getSetting('intervalMs', 3000),
-    flipAnimation: db.getSetting('flipAnimation', true),
-    presentationFontScale: db.getSetting('presentationFontScale', 1),
-    showProgressInPresentation: db.getSetting('showProgressInPresentation', false),
-  }))
+  ipcMain.handle('settings:getAll', () => {
+    const stored = db.getSetting<string | null>('uiLanguage', null)
+    const uiLanguage = stored ?? detectUiLanguage()
+    if (!stored) db.setSetting('uiLanguage', uiLanguage)
+    return {
+      uiLanguage,
+      intervalMs: db.getSetting('intervalMs', 3000),
+      flipAnimation: db.getSetting('flipAnimation', true),
+      presentationFontScale: db.getSetting('presentationFontScale', 1),
+      showProgressInPresentation: db.getSetting('showProgressInPresentation', false),
+    }
+  })
+
+  ipcMain.handle('app:getLocale', () => detectUiLanguage())
 
   ipcMain.handle('settings:set', (_e, key: string, value: unknown) => {
     db.setSetting(key, value)
@@ -197,9 +248,17 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
-  db = await createDatabaseService()
-  registerIpc()
-  createMainWindow()
+  try {
+    registerAppProtocol()
+    db = await createDatabaseService()
+    registerIpc()
+    createMainWindow()
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    dialog.showErrorBox('LearnFlip', `Failed to start:\n${message}`)
+    app.quit()
+    return
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
