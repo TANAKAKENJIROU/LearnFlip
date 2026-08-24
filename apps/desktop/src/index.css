@@ -167,16 +167,6 @@ input {
   overflow: hidden;
 }
 
-/* Top page: round only the two inner (bottom) corners */
-.paper-slot-top .paper-sheet,
-.paper-slot-top .flip-face {
-  border-radius: 0 0 12px 12px;
-}
-
-/* Bottom page: round only the two inner (top) corners */
-.paper-slot-bottom .paper-sheet {
-  border-radius: 12px 12px 0 0;
-}
 
 .paper-under,
 .flip-face-front {
@@ -219,8 +209,7 @@ html.theme-dark .sheet-input {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  /* Bottom edge of top half = exact center of the book */
-  transform-origin: 50% 100%;
+  transform-origin: 50% 50%;
   will-change: transform;
   pointer-events: none;
   z-index: 3;

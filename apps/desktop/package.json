@@ -68,7 +68,7 @@
     "npmRebuild": false,
     "nodeGypRebuild": false,
     "win": {
-      "target": ["dir", "portable"],
+      "target": ["dir", "nsis"],
       "signAndEditExecutable": false,
       "icon": "build/icon.ico"
     }
