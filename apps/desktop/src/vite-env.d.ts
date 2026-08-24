@@ -42,9 +42,14 @@ declare global {
       }
       app: {
         getVersion: () => Promise<string>
+        onReady: (cb: () => void) => () => void
+      }
+      window: {
+        moveBy: (dx: number, dy: number) => Promise<void>
       }
       media: {
         toDataUrl: (filePath: string) => Promise<string | null>
+        fileToDataUrl: (filePath: string) => Promise<string | null>
       }
     }
   }

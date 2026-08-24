@@ -6,19 +6,21 @@ interface Session {
   intervalMs: number
 }
 
+type Card = { entryId: string; term: string; meaning: string }
+
 export default function PresentationPage() {
   const api = window.learnflip
   const controllerRef = useRef(new PlaybackController())
-  const [card, setCard] = useState<{ entryId: string; term: string; meaning: string } | null>(
-    null,
-  )
-  const [displayTerm, setDisplayTerm] = useState('')
-  const [displayMeaning, setDisplayMeaning] = useState('')
-  const [flipPhase, setFlipPhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const [card, setCard] = useState<Card | null>(null)
+  const [flipFront, setFlipFront] = useState('')
+  const [flipBack, setFlipBack] = useState('')
+  const [bottomText, setBottomText] = useState('')
+  const [flipping, setFlipping] = useState(false)
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
   const wasRunningRef = useRef(false)
   const firstCardRef = useRef(true)
+  const dragRef = useRef<{ active: boolean; moved: boolean; x: number; y: number } | null>(null)
 
   useEffect(() => {
     document.documentElement.classList.add('presentation-mode')
@@ -31,11 +33,18 @@ export default function PresentationPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') void api.presentation.close()
+      if (e.key === 'Escape') {
+        if (editing) setEditing(null)
+        else void api.presentation.close()
+      }
+      if (e.key === ' ' && !editing) {
+        e.preventDefault()
+        controllerRef.current.toggle()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [editing])
 
   useEffect(() => {
     const controller = controllerRef.current
@@ -46,22 +55,23 @@ export default function PresentationPage() {
     })
 
     const offCard = controller.onCardChange((c) => {
-      const next = { ...c, entryId: c.entryId }
+      const next: Card = { ...c, entryId: c.entryId }
       if (firstCardRef.current) {
         firstCardRef.current = false
         setCard(next)
-        setDisplayTerm(next.term)
-        setDisplayMeaning(next.meaning)
+        setFlipFront(next.term)
+        setFlipBack(next.meaning)
+        setBottomText(next.meaning)
         return
       }
-      setFlipPhase('out')
+      setFlipping(true)
       window.setTimeout(() => {
         setCard(next)
-        setDisplayTerm(next.term)
-        setDisplayMeaning(next.meaning)
-        setFlipPhase('in')
-        window.setTimeout(() => setFlipPhase('idle'), 420)
-      }, 320)
+        setFlipFront(next.term)
+        setFlipBack(next.meaning)
+        setBottomText(next.meaning)
+        setFlipping(false)
+      }, 580)
     })
     const offState = controller.onStateChange(() => {})
 
@@ -72,8 +82,27 @@ export default function PresentationPage() {
     }
   }, [])
 
-  const handleAreaClick = () => {
-    if (editing || flipPhase !== 'idle') return
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (editing || e.button !== 0) return
+    dragRef.current = { active: true, moved: false, x: e.screenX, y: e.screenY }
+  }
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragRef.current
+    if (!d?.active) return
+    const dx = e.screenX - d.x
+    const dy = e.screenY - d.y
+    if (!d.moved && Math.hypot(dx, dy) < 4) return
+    d.moved = true
+    d.x = e.screenX
+    d.y = e.screenY
+    void api.window.moveBy(dx, dy)
+  }
+
+  const onPointerUp = () => {
+    const d = dragRef.current
+    dragRef.current = null
+    if (!d || d.moved || editing || flipping) return
     controllerRef.current.toggle()
   }
 
@@ -82,7 +111,7 @@ export default function PresentationPage() {
     wasRunningRef.current = controllerRef.current.getState() === 'running'
     controllerRef.current.pause()
     setEditing(field)
-    setDraft(field === 'term' ? displayTerm : displayMeaning)
+    setDraft(field === 'term' ? flipFront : bottomText)
   }
 
   const commitEdit = async () => {
@@ -92,18 +121,16 @@ export default function PresentationPage() {
       setEditing(null)
       return
     }
-
     await api.entries.update(card.entryId, patch)
     controllerRef.current.updateCurrentCard(patch)
     setCard((c) => (c ? { ...c, ...patch } : c))
-    if (patch.term) setDisplayTerm(patch.term)
-    if (patch.meaning) setDisplayMeaning(patch.meaning)
+    if (patch.term) setFlipFront(patch.term)
+    if (patch.meaning) {
+      setFlipBack(patch.meaning)
+      setBottomText(patch.meaning)
+    }
     setEditing(null)
     if (wasRunningRef.current) controllerRef.current.resume()
-  }
-
-  const cancelEdit = () => {
-    setEditing(null)
   }
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -111,72 +138,83 @@ export default function PresentationPage() {
       e.preventDefault()
       void commitEdit()
     }
-    if (e.key === 'Escape') cancelEdit()
+    if (e.key === 'Escape') setEditing(null)
   }
 
   if (!card) {
     return <div className="h-screen w-screen bg-transparent" />
   }
 
-  const topFlipClass =
-    flipPhase === 'out' ? 'sheet-flip-out' : flipPhase === 'in' ? 'sheet-flip-in' : ''
-
   return (
     <div
-      className="h-screen w-screen bg-transparent flex items-center justify-center select-none cursor-pointer"
-      onClick={handleAreaClick}
+      className="h-screen w-screen bg-transparent flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerLeave={onPointerUp}
       role="presentation"
     >
-      <div className="calendar-float w-[92%] h-[92%] max-w-[920px] max-h-[920px] aspect-square">
-        <div className="calendar-spine" aria-hidden="true">
-          {Array.from({ length: 18 }, (_, i) => (
+      <div className="calendar-book">
+        <div className="paper-slot paper-slot-top">
+          <div className={`flip-leaf ${flipping ? 'is-flipping' : ''}`}>
+            <div className="flip-face flip-face-front">
+              {editing === 'term' ? (
+                <textarea
+                  className="sheet-input"
+                  value={draft}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKeyDown}
+                />
+              ) : (
+                <div
+                  className="sheet-content"
+                  onDoubleClick={(e) => {
+                    e.stopPropagation()
+                    startEdit('term')
+                  }}
+                >
+                  <FitText text={flipFront} tone="dark" />
+                </div>
+              )}
+            </div>
+            <div className="flip-face flip-face-back">
+              <div className="sheet-content">
+                <FitText text={flipBack} tone="blue" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="calendar-binder-row" aria-hidden="true">
+          {Array.from({ length: 14 }, (_, i) => (
             <span key={i} className="calendar-ring" />
           ))}
         </div>
 
-        <div className="calendar-pages">
-          <div className={`paper-sheet paper-top ${topFlipClass}`}>
-            {editing === 'term' ? (
-              <textarea
-                className="w-full h-full text-4xl md:text-5xl font-semibold text-center bg-transparent resize-none focus:outline-none text-gray-900 p-4"
-                value={draft}
-                autoFocus
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={onKeyDown}
-              />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center p-5"
-                onDoubleClick={(e) => {
-                  e.stopPropagation()
-                  startEdit('term')
-                }}
-              >
-                <FitText text={displayTerm} tone="dark" />
-              </div>
-            )}
-          </div>
-
-          <div className="paper-sheet paper-bottom">
+        <div className="paper-slot paper-slot-bottom">
+          <div className="paper-sheet paper-bottom-static">
             {editing === 'meaning' ? (
               <textarea
-                className="w-full h-full text-4xl md:text-5xl font-semibold text-center bg-transparent resize-none focus:outline-none text-blue-900 p-4"
+                className="sheet-input text-blue-900"
                 value={draft}
                 autoFocus
                 onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={onKeyDown}
               />
             ) : (
               <div
-                className="w-full h-full flex items-center justify-center p-5"
+                className="sheet-content"
                 onDoubleClick={(e) => {
                   e.stopPropagation()
                   startEdit('meaning')
                 }}
               >
-                <FitText text={displayMeaning} tone="blue" />
+                <FitText text={bottomText} tone="blue" />
               </div>
             )}
           </div>
@@ -193,15 +231,21 @@ function FitText({ text, tone }: { text: string; tone: 'dark' | 'blue' }) {
     const el = ref.current
     const parent = el?.parentElement
     if (!el || !parent) return
-    let size = Math.min(96, Math.floor(parent.clientHeight * 0.38))
-    el.style.fontSize = `${size}px`
-    while (
-      size > 18 &&
-      (el.scrollHeight > parent.clientHeight - 12 || el.scrollWidth > parent.clientWidth - 12)
-    ) {
-      size -= 2
+    const resize = () => {
+      let size = Math.min(parent.clientHeight * 0.42, parent.clientWidth * 0.14, 120)
       el.style.fontSize = `${size}px`
+      while (
+        size > 14 &&
+        (el.scrollHeight > parent.clientHeight - 8 || el.scrollWidth > parent.clientWidth - 8)
+      ) {
+        size -= 1
+        el.style.fontSize = `${size}px`
+      }
     }
+    resize()
+    const ro = new ResizeObserver(resize)
+    ro.observe(parent)
+    return () => ro.disconnect()
   }, [text])
 
   return (

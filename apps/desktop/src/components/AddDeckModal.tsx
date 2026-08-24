@@ -17,6 +17,8 @@ export default function AddDeckModal({
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [csvPath, setCsvPath] = useState<string | null>(null)
+  const [coverPath, setCoverPath] = useState<string | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
   const [rows, setRows] = useState([{ term: '', meaning: '' }])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -29,6 +31,14 @@ export default function AddDeckModal({
     }
   }
 
+  const pickCover = async () => {
+    const p = await api.dialog.openImage()
+    if (!p) return
+    setCoverPath(p)
+    const url = await api.media.fileToDataUrl(p)
+    setCoverPreview(url)
+  }
+
   const submit = async () => {
     setError('')
     if (!name.trim()) {
@@ -37,19 +47,25 @@ export default function AddDeckModal({
     }
     setBusy(true)
     try {
+      let deckId = ''
       if (tab === 'csv') {
         if (!csvPath) {
           setError('Select CSV')
           return
         }
-        await api.import.csv(csvPath, name.trim(), description.trim() || undefined)
+        const result = await api.import.csv(csvPath, name.trim(), description.trim() || undefined)
+        deckId = result.deck.id
       } else {
         const deck = await api.decks.create(name.trim(), description.trim() || undefined)
+        deckId = deck.id
         for (const row of rows) {
           if (row.term.trim() && row.meaning.trim()) {
             await api.entries.add(deck.id, row.term.trim(), row.meaning.trim())
           }
         }
+      }
+      if (coverPath && deckId) {
+        await api.decks.setCover(deckId, coverPath)
       }
       onSaved()
     } catch (e) {
@@ -84,6 +100,27 @@ export default function AddDeckModal({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
+      </Field>
+
+      <Field label={t('app.uploadCover')}>
+        <div className="flex items-center gap-3">
+          <div className="w-28 h-16 rounded-lg bg-gray-100 border overflow-hidden">
+            {coverPreview ? (
+              <img src={coverPreview} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
+                LF
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="text-sm border rounded-lg px-3 py-1.5 hover:bg-gray-50"
+            onClick={() => void pickCover()}
+          >
+            {t('app.uploadCover')}
+          </button>
+        </div>
       </Field>
 
       {tab === 'csv' ? (

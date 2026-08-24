@@ -86,6 +86,8 @@ function createMainWindow() {
     minHeight: 640,
     title: 'LearnFlip',
     icon: getAppIcon(),
+    show: true,
+    backgroundColor: '#F9FAFB',
     webPreferences: {
       preload: getPreloadPath(),
       contextIsolation: true,
@@ -253,6 +255,17 @@ function registerIpc() {
     return `data:${mime};base64,${buf.toString('base64')}`
   })
 
+  ipcMain.handle('media:fileToDataUrl', (_e, filePath: string) => {
+    const resolved = path.resolve(filePath)
+    if (!fs.existsSync(resolved)) return null
+    const ext = path.extname(resolved).toLowerCase()
+    if (!['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) return null
+    const buf = fs.readFileSync(resolved)
+    const mime =
+      ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
+    return `data:${mime};base64,${buf.toString('base64')}`
+  })
+
   ipcMain.handle('presentation:open', (_e, session: PresentationSession) => {
     presentationSession = session
     createPresentationWindow()
@@ -263,15 +276,24 @@ function registerIpc() {
   ipcMain.handle('presentation:close', () => {
     presentationWindow?.close()
   })
+
+  ipcMain.handle('window:moveBy', (_e, dx: number, dy: number) => {
+    const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
+    if (!win) return
+    const [x, y] = win.getPosition()
+    win.setPosition(Math.round(x + dx), Math.round(y + dy))
+  })
 }
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
   try {
     registerAppProtocol()
+    // Paint UI shell immediately while SQLite/WASM initializes
+    createMainWindow()
     db = await createDatabaseService()
     registerIpc()
-    createMainWindow()
+    mainWindow?.webContents.send('app:ready')
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     dialog.showErrorBox('LearnFlip', `Failed to start:\n${message}`)

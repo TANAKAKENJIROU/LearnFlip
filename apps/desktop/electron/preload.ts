@@ -48,9 +48,19 @@ const api = {
   },
   app: {
     getVersion: () => ipcRenderer.invoke('app:getVersion'),
+    onReady: (cb: () => void) => {
+      const handler = () => cb()
+      ipcRenderer.on('app:ready', handler)
+      return () => ipcRenderer.removeListener('app:ready', handler)
+    },
+  },
+  window: {
+    moveBy: (dx: number, dy: number) => ipcRenderer.invoke('window:moveBy', dx, dy),
   },
   media: {
     toDataUrl: (filePath: string) => ipcRenderer.invoke('media:toDataUrl', filePath) as Promise<string | null>,
+    fileToDataUrl: (filePath: string) =>
+      ipcRenderer.invoke('media:fileToDataUrl', filePath) as Promise<string | null>,
   },
 }
 

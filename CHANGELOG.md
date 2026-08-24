@@ -2,6 +2,20 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.8] - 2026-08-24
+
+### Added
+
+- Cover image upload when creating a deck (+ Th?m file modal)
+
+### Changed
+
+- Presentation: horizontal binder rings across the page divider
+- Page flip pivots on the center seam; back of top sheet shows bottom content
+- Text scales proportionally when resizing the presentation window
+- Drag anywhere on the presentation window to move it; click (no drag) toggles play/pause
+- Main window shows immediately on launch; data loads after DB init (`app:ready`)
+
 ## [1.0.7] - 2026-08-24
 
 ### Fixed

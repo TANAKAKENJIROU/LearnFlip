@@ -32,8 +32,23 @@ export default function MainPage() {
 
   useEffect(() => {
     if (!window.learnflip) return
-    void load()
-    return api.presentation.onClosed(() => void load())
+    const boot = async () => {
+      for (let i = 0; i < 50; i++) {
+        try {
+          await load()
+          return
+        } catch {
+          await new Promise((r) => setTimeout(r, 40))
+        }
+      }
+    }
+    void boot()
+    const offReady = api.app.onReady(() => void load())
+    const offClosed = api.presentation.onClosed(() => void load())
+    return () => {
+      offReady()
+      offClosed()
+    }
   }, [])
 
   useEffect(() => {
