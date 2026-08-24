@@ -11,7 +11,7 @@ import {
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
-import Papa from 'papaparse'
+import { parseCsvVocabulary } from './csv-import.js'
 import { createDatabaseService, type DatabaseService } from './database.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -211,18 +211,13 @@ function registerIpc() {
 
   ipcMain.handle('import:csv', (_e, csvPath: string, deckName: string, description?: string) => {
     const content = fs.readFileSync(csvPath, 'utf-8')
-    const parsed = Papa.parse<{ term?: string; meaning?: string; front?: string; back?: string }>(
-      content,
-      { header: true, skipEmptyLines: true },
-    )
-    const rows = parsed.data
-      .map((r) => ({
-        term: (r.term ?? r.front ?? '').trim(),
-        meaning: (r.meaning ?? r.back ?? '').trim(),
-      }))
-      .filter((r) => r.term && r.meaning)
+    const rows = parseCsvVocabulary(content)
 
-    if (rows.length === 0) throw new Error('No valid rows in CSV')
+    if (rows.length === 0) {
+      throw new Error(
+        'No valid rows in CSV. Use two columns: term + meaning (or Term,Definition / front,back).',
+      )
+    }
 
     const deck = db.createDeck(deckName, description)
     db.addEntriesBatch(deck.id, rows)

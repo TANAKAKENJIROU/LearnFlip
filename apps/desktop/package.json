@@ -1,6 +1,6 @@
 {
   "name": "@learnflip/desktop",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "main": "dist-electron/main.js",
@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "pnpm run build:electron && concurrently -k \"vite\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "pnpm run build:icon && pnpm run build:electron && vite build",
-    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=esm --outfile=dist-electron/main.js --external:electron --external:sql.js && esbuild electron/preload.ts --bundle --platform=node --format=cjs --outfile=dist-electron/preload.cjs --external:electron && node scripts/copy-sql-wasm.mjs",
+    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=esm --outfile=dist-electron/main.js --external:electron --external:sql.js --external:papaparse && esbuild electron/preload.ts --bundle --platform=node --format=cjs --outfile=dist-electron/preload.cjs --external:electron && node scripts/copy-sql-wasm.mjs",
+    "test:csv": "node scripts/test-csv-import.mjs",
     "build:icon": "node scripts/generate-icon.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "echo ok",

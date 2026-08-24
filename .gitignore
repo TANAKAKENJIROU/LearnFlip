@@ -6,6 +6,10 @@ node_modules/
 dist/
 dist-electron/
 release/
+apps/desktop/build/
+apps/desktop/main.js
+apps/desktop/electron-log.txt
+apps/desktop/startup-log.txt
 target/
 *.tsbuildinfo
 

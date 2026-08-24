@@ -2,6 +2,18 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.5] - 2026-08-24
+
+### Fixed
+
+- CSV import failed for `Term,Definition` columns and UTF-8 BOM files
+- Supports Term/Definition, front/back, term/meaning, and headerless 2-column CSV
+
+### Changed
+
+- Added `pnpm --filter @learnflip/desktop test:csv` regression test
+- Cleaned gitignore for local build artifacts
+
 ## [1.0.4] - 2026-08-24
 
 ### Fixed
