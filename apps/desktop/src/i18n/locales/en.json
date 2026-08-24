@@ -27,6 +27,9 @@
     "selectCsv": "Select CSV",
     "uploadCover": "Cover image",
     "noVisible": "No visible entries to play.",
-    "selectDeck": "Select at least one deck."
+    "selectDeck": "Select at least one deck.",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   }
 }

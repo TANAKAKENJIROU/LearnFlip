@@ -13,6 +13,46 @@ body {
   font-family: Inter, 'Segoe UI', system-ui, sans-serif;
 }
 
+html.dark body:not(.presentation-mode) {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+html.dark body:not(.presentation-mode) header {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+html.dark body:not(.presentation-mode) .bg-white {
+  background-color: #1e293b !important;
+}
+
+html.dark body:not(.presentation-mode) .text-gray-900,
+html.dark body:not(.presentation-mode) .text-gray-800,
+html.dark body:not(.presentation-mode) .text-gray-700 {
+  color: #f1f5f9 !important;
+}
+
+html.dark body:not(.presentation-mode) .text-gray-600,
+html.dark body:not(.presentation-mode) .text-gray-500,
+html.dark body:not(.presentation-mode) .text-gray-400 {
+  color: #94a3b8 !important;
+}
+
+html.dark body:not(.presentation-mode) .border,
+html.dark body:not(.presentation-mode) .border-b,
+html.dark body:not(.presentation-mode) .border-2 {
+  border-color: #334155 !important;
+}
+
+html.dark body:not(.presentation-mode) input,
+html.dark body:not(.presentation-mode) select,
+html.dark body:not(.presentation-mode) textarea {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
 html.presentation-mode,
 body.presentation-mode,
 body.presentation-mode #root {
@@ -98,8 +138,8 @@ input {
 /* Square book: two equal halves share the center seam as flip axis */
 .calendar-book {
   position: relative;
-  width: min(92vw, 92vh);
-  height: min(92vw, 92vh);
+  width: 100%;
+  height: 100%;
   display: grid;
   grid-template-rows: 1fr 1fr;
   perspective: 2200px;
@@ -114,6 +154,7 @@ input {
 
 .paper-slot-top {
   z-index: 2;
+  overflow: visible;
 }
 
 .paper-slot-bottom {
@@ -123,19 +164,45 @@ input {
 .paper-sheet {
   position: absolute;
   inset: 0;
-  border-radius: clamp(8px, 1.6%, 14px);
-  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0;
   overflow: hidden;
 }
 
-.paper-under {
+.paper-under,
+.flip-face-front {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
 }
 
-.paper-bottom-static {
+.paper-bottom-static,
+.flip-face-back-fill {
   background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+}
+
+html.theme-dark .paper-under,
+html.theme-dark .flip-face-front {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+}
+
+html.theme-dark .paper-bottom-static,
+html.theme-dark .flip-face-back-fill {
+  background: linear-gradient(180deg, #1e3a5f 0%, #0f172a 100%);
+}
+
+.sheet-text-term {
+  color: #111827;
+}
+
+.sheet-text-meaning {
+  color: #1e40af;
+}
+
+html.theme-dark .sheet-text-term,
+html.theme-dark .sheet-text-meaning {
+  color: #ffffff;
+}
+
+html.theme-dark .sheet-input {
+  color: #ffffff;
 }
 
 .flip-leaf {
@@ -167,20 +234,12 @@ input {
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: clamp(8px, 1.6%, 14px);
-  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0;
   overflow: hidden;
 }
 
-.flip-face-front {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
-}
-
 .flip-face-back {
-  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
   transform: rotateX(180deg);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
 }
 
 /* Rings sit on the shared center seam without shifting half sizes */

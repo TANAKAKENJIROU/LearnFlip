@@ -2,6 +2,19 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.11] - 2026-08-24
+
+### Added
+
+- Light / dark theme (dark sheets use white text; light keeps the current colors)
+
+### Changed
+
+- Window drag follows the cursor smoothly and never changes size
+- Minimum presentation size is 70% of the previous minimum (~294px)
+- Presentation window edges match the paper sheet edges
+- Bottom-page text updates as the top sheet turns, so the landing face already shows the new meaning
+
 ## [1.0.10] - 2026-08-24
 
 ### Fixed

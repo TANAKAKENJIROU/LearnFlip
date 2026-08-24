@@ -7,6 +7,7 @@ import {
   nativeImage,
   net,
   protocol,
+  screen,
 } from 'electron'
 import fs from 'fs'
 import path from 'path'
@@ -113,8 +114,8 @@ function createPresentationWindow() {
   presentationWindow = new BrowserWindow({
     width: size,
     height: size,
-    minWidth: 420,
-    minHeight: 420,
+    minWidth: Math.round(420 * 0.7),
+    minHeight: Math.round(420 * 0.7),
     title: 'LearnFlip',
     icon: getAppIcon(),
     transparent: true,
@@ -154,6 +155,7 @@ function registerIpc() {
       flipAnimation: db.getSetting('flipAnimation', true),
       presentationFontScale: db.getSetting('presentationFontScale', 1),
       showProgressInPresentation: db.getSetting('showProgressInPresentation', false),
+      uiTheme: db.getSetting('uiTheme', 'light'),
     }
   })
 
@@ -161,6 +163,9 @@ function registerIpc() {
 
   ipcMain.handle('settings:set', (_e, key: string, value: unknown) => {
     db.setSetting(key, value)
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send('settings:changed', { key, value })
+    }
   })
 
   ipcMain.handle('decks:list', () => {
@@ -289,28 +294,49 @@ function registerIpc() {
     presentationWindow?.close()
   })
 
-  ipcMain.handle('window:moveBy', (_e, dx: number, dy: number) => {
-    const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
+  const dragState = new WeakMap<BrowserWindow, { ox: number; oy: number; width: number; height: number }>()
+
+  ipcMain.on('window:dragStart', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? presentationWindow
     if (!win) return
     const b = win.getBounds()
-    // Position only ? never touch width/height
+    const c = screen.getCursorScreenPoint()
+    dragState.set(win, {
+      ox: c.x - b.x,
+      oy: c.y - b.y,
+      width: b.width,
+      height: b.height,
+    })
+  })
+
+  ipcMain.on('window:dragTo', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? presentationWindow
+    if (!win) return
+    const d = dragState.get(win)
+    if (!d) return
+    const c = screen.getCursorScreenPoint()
+    // Position only ? size is locked from dragStart
     win.setBounds(
       {
-        x: Math.round(b.x + dx),
-        y: Math.round(b.y + dy),
-        width: b.width,
-        height: b.height,
+        x: Math.round(c.x - d.ox),
+        y: Math.round(c.y - d.oy),
+        width: d.width,
+        height: d.height,
       },
       false,
     )
   })
 
-  ipcMain.handle('window:resizeBy', (_e, edge: string, dx: number, dy: number) => {
-    const win = BrowserWindow.fromWebContents(_e.sender) ?? presentationWindow
+  ipcMain.on('window:dragEnd', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? presentationWindow
+    if (win) dragState.delete(win)
+  })
+
+  ipcMain.on('window:resizeBy', (e, edge: string, dx: number, dy: number) => {
+    const win = BrowserWindow.fromWebContents(e.sender) ?? presentationWindow
     if (!win) return
     const b = win.getBounds()
-    const min = 420
-    // Keep a fixed square aspect ratio (1:1)
+    const min = Math.round(420 * 0.7)
     let delta = 0
     if (edge === 'e' || edge === 'w') {
       delta = edge === 'e' ? dx : -dx

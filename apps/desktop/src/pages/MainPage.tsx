@@ -7,6 +7,7 @@ import DeckEditorModal from '../components/DeckEditorModal'
 import InlineText from '../components/InlineText'
 import { PlayIcon } from '../components/Icons'
 import CoverThumb from '../components/CoverThumb'
+import { applyUiTheme } from '../theme'
 
 export default function MainPage() {
   const { t, i18n } = useTranslation()
@@ -20,6 +21,7 @@ export default function MainPage() {
   const [showAdd, setShowAdd] = useState(false)
   const [editDeckId, setEditDeckId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
 
   const load = async () => {
     if (!window.learnflip) return
@@ -27,6 +29,9 @@ export default function MainPage() {
     setDecks(list)
     const settings = await api.settings.getAll()
     setIntervalSec(settings.intervalMs / 1000)
+    const nextTheme = settings.uiTheme === 'dark' ? 'dark' : 'light'
+    setTheme(nextTheme)
+    applyUiTheme(nextTheme)
     await i18n.changeLanguage(settings.uiLanguage)
   }
 
@@ -75,6 +80,12 @@ export default function MainPage() {
   const changeLanguage = async (lang: string) => {
     await i18n.changeLanguage(lang)
     await api.settings.set('uiLanguage', lang)
+  }
+
+  const changeTheme = async (next: 'light' | 'dark') => {
+    setTheme(next)
+    applyUiTheme(next)
+    await api.settings.set('uiTheme', next)
   }
 
   const saveInterval = async (sec: number) => {
@@ -166,16 +177,27 @@ export default function MainPage() {
     <div className="min-h-full flex flex-col">
       <header className="flex items-center justify-between px-6 py-4 border-b bg-white">
         <h1 className="text-xl font-bold text-gray-900">{t('app.name')}</h1>
-        <select
-          className="border rounded-lg px-3 py-1.5 text-sm"
-          value={['vi', 'en', 'ja'].find((l) => i18n.language.startsWith(l)) ?? 'en'}
-          onChange={(e) => void changeLanguage(e.target.value)}
-          aria-label={t('app.language')}
-        >
-          <option value="vi">{t('app.langVi')}</option>
-          <option value="en">{t('app.langEn')}</option>
-          <option value="ja">{t('app.langJa')}</option>
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            className="border rounded-lg px-3 py-1.5 text-sm"
+            value={theme}
+            onChange={(e) => void changeTheme(e.target.value === 'dark' ? 'dark' : 'light')}
+            aria-label={t('app.theme')}
+          >
+            <option value="light">{t('app.themeLight')}</option>
+            <option value="dark">{t('app.themeDark')}</option>
+          </select>
+          <select
+            className="border rounded-lg px-3 py-1.5 text-sm"
+            value={['vi', 'en', 'ja'].find((l) => i18n.language.startsWith(l)) ?? 'en'}
+            onChange={(e) => void changeLanguage(e.target.value)}
+            aria-label={t('app.language')}
+          >
+            <option value="vi">{t('app.langVi')}</option>
+            <option value="en">{t('app.langEn')}</option>
+            <option value="ja">{t('app.langJa')}</option>
+          </select>
+        </div>
       </header>
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-6 space-y-6">

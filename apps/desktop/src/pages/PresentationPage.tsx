@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PlaybackController } from '@learnflip/core'
+import { applyUiTheme } from '../theme'
 
 interface Session {
   cards: { entryId: string; term: string; meaning: string }[]
@@ -16,7 +17,6 @@ export default function PresentationPage() {
   const [currentTerm, setCurrentTerm] = useState('')
   const [currentMeaning, setCurrentMeaning] = useState('')
   const [outgoingTerm, setOutgoingTerm] = useState('')
-  const [outgoingMeaning, setOutgoingMeaning] = useState('')
   const [flipping, setFlipping] = useState(false)
   const [editing, setEditing] = useState<'term' | 'meaning' | null>(null)
   const [draft, setDraft] = useState('')
@@ -26,12 +26,21 @@ export default function PresentationPage() {
   const pendingRef = useRef<Card | null>(null)
   const currentRef = useRef<Card | null>(null)
   const resizeRef = useRef<{ edge: ResizeEdge; x: number; y: number } | null>(null)
-  const dragRef = useRef<{ active: boolean; moved: boolean; x: number; y: number } | null>(null)
+  const dragRef = useRef<{ active: boolean; moved: boolean; raf: number; x: number; y: number } | null>(
+    null,
+  )
 
   useEffect(() => {
     document.documentElement.classList.add('presentation-mode')
     document.body.classList.add('presentation-mode')
+    void api.settings.getAll().then((s) => applyUiTheme(s.uiTheme === 'dark' ? 'dark' : 'light'))
+    const offTheme = api.settings.onChanged((payload) => {
+      if (payload.key === 'uiTheme') {
+        applyUiTheme(payload.value === 'dark' ? 'dark' : 'light')
+      }
+    })
     return () => {
+      offTheme()
       document.documentElement.classList.remove('presentation-mode')
       document.body.classList.remove('presentation-mode')
     }
@@ -70,7 +79,6 @@ export default function PresentationPage() {
       }
       flippingRef.current = true
       setOutgoingTerm(prev.term)
-      setOutgoingMeaning(prev.meaning)
       showSilent(next)
       setFlipping(true)
     }
@@ -137,7 +145,6 @@ export default function PresentationPage() {
         }
         flippingRef.current = true
         setOutgoingTerm(prev.term)
-        setOutgoingMeaning(prev.meaning)
         currentRef.current = queued
         setCard(queued)
         setCurrentTerm(queued.term)
@@ -151,7 +158,7 @@ export default function PresentationPage() {
     if (editing || e.button !== 0) return
     if ((e.target as HTMLElement).closest('.resize-handle')) return
     if ((e.target as HTMLElement).closest('textarea')) return
-    const margin = 10
+    const margin = 8
     if (
       e.clientX <= margin ||
       e.clientY <= margin ||
@@ -161,24 +168,27 @@ export default function PresentationPage() {
       return
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    dragRef.current = { active: true, moved: false, x: e.screenX, y: e.screenY }
+    dragRef.current = { active: true, moved: false, raf: 0, x: e.screenX, y: e.screenY }
+    api.window.dragStart()
   }
 
   const onDragMove = (e: React.PointerEvent) => {
     const d = dragRef.current
     if (!d?.active) return
-    const dx = e.screenX - d.x
-    const dy = e.screenY - d.y
-    if (!d.moved && Math.hypot(dx, dy) < 5) return
+    if (!d.moved && Math.hypot(e.screenX - d.x, e.screenY - d.y) < 3) return
     d.moved = true
-    d.x = e.screenX
-    d.y = e.screenY
-    void api.window.moveBy(dx, dy)
+    if (d.raf) return
+    d.raf = requestAnimationFrame(() => {
+      d.raf = 0
+      api.window.dragTo()
+    })
   }
 
   const onDragUp = (e: React.PointerEvent) => {
     const d = dragRef.current
+    if (d?.raf) cancelAnimationFrame(d.raf)
     dragRef.current = null
+    api.window.dragEnd()
     try {
       ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
     } catch {
@@ -192,6 +202,7 @@ export default function PresentationPage() {
     e.preventDefault()
     e.stopPropagation()
     dragRef.current = null
+    api.window.dragEnd()
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     resizeRef.current = { edge, x: e.screenX, y: e.screenY }
   }
@@ -204,7 +215,7 @@ export default function PresentationPage() {
     if (dx === 0 && dy === 0) return
     r.x = e.screenX
     r.y = e.screenY
-    void api.window.resizeBy(r.edge, dx, dy)
+    api.window.resizeBy(r.edge, dx, dy)
   }
 
   const onResizeUp = (e: React.PointerEvent) => {
@@ -277,7 +288,7 @@ export default function PresentationPage() {
       ))}
 
       <div
-        className="presentation-drag h-full w-full flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
+        className="presentation-drag h-full w-full select-none cursor-grab active:cursor-grabbing"
         onPointerDown={onDragDown}
         onPointerMove={onDragMove}
         onPointerUp={onDragUp}
@@ -310,7 +321,7 @@ export default function PresentationPage() {
                     startEdit('term')
                   }}
                 >
-                  <FitText text={currentTerm} tone="dark" />
+                  <FitText text={currentTerm} tone="term" />
                 </div>
               )}
             </div>
@@ -318,12 +329,12 @@ export default function PresentationPage() {
               <div className="flip-leaf is-flipping" onAnimationEnd={finishFlip}>
                 <div className="flip-face flip-face-front">
                   <div className="sheet-content">
-                    <FitText text={outgoingTerm} tone="dark" />
+                    <FitText text={outgoingTerm} tone="term" />
                   </div>
                 </div>
-                <div className="flip-face flip-face-back">
+                <div className="flip-face flip-face-back flip-face-back-fill">
                   <div className="sheet-content">
-                    <FitText text={outgoingMeaning} tone="blue" />
+                    <FitText text={currentMeaning} tone="meaning" />
                   </div>
                 </div>
               </div>
@@ -350,7 +361,7 @@ export default function PresentationPage() {
                     startEdit('meaning')
                   }}
                 >
-                  <FitText text={currentMeaning} tone="blue" />
+                  <FitText text={currentMeaning} tone="meaning" />
                 </div>
               )}
             </div>
@@ -361,7 +372,7 @@ export default function PresentationPage() {
   )
 }
 
-function FitText({ text, tone }: { text: string; tone: 'dark' | 'blue' }) {
+function FitText({ text, tone }: { text: string; tone: 'term' | 'meaning' }) {
   const ref = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
@@ -389,9 +400,7 @@ function FitText({ text, tone }: { text: string; tone: 'dark' | 'blue' }) {
   return (
     <p
       ref={ref}
-      className={`font-semibold text-center leading-tight break-words max-w-full px-2 ${
-        tone === 'blue' ? 'text-blue-800' : 'text-gray-900'
-      }`}
+      className={`sheet-text-${tone} font-semibold text-center leading-tight break-words max-w-full px-2`}
     >
       {text}
     </p>
