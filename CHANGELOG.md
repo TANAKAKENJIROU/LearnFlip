@@ -2,6 +2,14 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.4] - 2026-08-24
+
+### Fixed
+
+- Blank white screen: preload must use `.cjs` extension when package.json has `"type": "module"`
+- CJS preload saved as `.js` caused `ReferenceError: module is not defined`
+- Added startup error UI if desktop bridge fails to load
+
 ## [1.0.3] - 2026-08-24
 
 ### Fixed

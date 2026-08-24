@@ -22,6 +22,7 @@ export default function MainPage() {
   const [error, setError] = useState('')
 
   const load = async () => {
+    if (!window.learnflip) return
     const list = await api.decks.list()
     setDecks(list)
     const settings = await api.settings.getAll()
@@ -30,6 +31,7 @@ export default function MainPage() {
   }
 
   useEffect(() => {
+    if (!window.learnflip) return
     void load()
     return api.presentation.onClosed(() => void load())
   }, [])

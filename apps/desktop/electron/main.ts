@@ -65,7 +65,7 @@ function getAppIcon() {
 }
 
 function getPreloadPath() {
-  return path.join(__dirname, 'preload.js')
+  return path.join(__dirname, 'preload.cjs')
 }
 
 function loadRenderer(win: BrowserWindow, hash = '') {
