@@ -14,17 +14,23 @@ const pkg = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8'),
 )
 const version = pkg.version
+const isMac = process.platform === 'darwin'
 
-const keepPatterns = [
-  new RegExp(`^LearnFlip Setup ${version.replace(/\./g, '\\.')}\\.exe$`),
-  /^LearnFlip\.exe$/,
-]
+const keepPatterns = isMac
+  ? [new RegExp(`^LearnFlip-${version.replace(/\./g, '\\.')}-.*\\.(dmg|zip)$`)]
+  : [
+      new RegExp(`^LearnFlip Setup ${version.replace(/\./g, '\\.')}\\.exe$`),
+      /^LearnFlip\.exe$/,
+    ]
 
 const junkPatterns = [
   /^builder-debug\.yml$/,
   /\.blockmap$/,
   /^__uninstaller-nsis-/,
   /^win-unpacked$/,
+  /^mac$/,
+  /^mac-arm64$/,
+  /^mac-universal$/,
 ]
 
 function removeEntry(name) {
@@ -51,4 +57,8 @@ for (const name of fs.readdirSync(releaseDir)) {
   removeEntry(name)
 }
 
-console.log(`Release cleaned: LearnFlip.exe + LearnFlip Setup ${version}.exe`)
+if (isMac) {
+  console.log(`Release cleaned: LearnFlip-${version} macOS .dmg/.zip artifacts`)
+} else {
+  console.log(`Release cleaned: LearnFlip.exe + LearnFlip Setup ${version}.exe`)
+}
