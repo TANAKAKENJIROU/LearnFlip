@@ -10,12 +10,15 @@ if (!fs.existsSync(releaseDir)) {
   process.exit(0)
 }
 
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8'),
+)
+const version = pkg.version
+
 const keepNames = new Set(['win-unpacked', 'mac', 'mac-arm64', 'mac-universal'])
 const keepPatterns = [
-  /^LearnFlip Setup .+\.exe$/,
-  /^LearnFlip.+\.dmg$/,
-  /^LearnFlip.+\.zip$/,
-  /^LearnFlip.+\.app$/,
+  new RegExp(`^LearnFlip Setup ${version.replace(/\./g, '\\.')}\\.exe$`),
+  new RegExp(`^LearnFlip-${version.replace(/\./g, '\\.')}-.+\\.(dmg|zip)$`),
 ]
 
 for (const name of fs.readdirSync(releaseDir)) {
