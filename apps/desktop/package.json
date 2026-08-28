@@ -15,8 +15,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "echo ok",
     "package": "pnpm run package:win",
-    "package:win": "pnpm run build && electron-builder --win && node scripts/clean-release.mjs",
+    "package:win": "pnpm run build && electron-builder --win && node scripts/organize-release.mjs && node scripts/clean-release.mjs",
     "package:mac": "pnpm run build && electron-builder --mac && node scripts/clean-release.mjs",
+    "package:mac:download": "node scripts/download-mac-release.mjs",
     "package:clean": "node scripts/clean-release.mjs"
   },
   "dependencies": {
@@ -76,10 +77,13 @@
     "nodeGypRebuild": false,
     "afterPack": "./scripts/after-pack.mjs",
     "win": {
-      "target": ["dir", "nsis"],
+      "target": ["portable", "nsis"],
       "signAndEditExecutable": false,
       "icon": "build/icon.ico",
       "executableName": "LearnFlip"
+    },
+    "portable": {
+      "artifactName": "LearnFlip.${ext}"
     },
     "mac": {
       "target": [

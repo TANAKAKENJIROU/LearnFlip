@@ -15,18 +15,40 @@ const pkg = JSON.parse(
 )
 const version = pkg.version
 
-const keepNames = new Set(['win-unpacked', 'mac', 'mac-arm64', 'mac-universal'])
 const keepPatterns = [
   new RegExp(`^LearnFlip Setup ${version.replace(/\./g, '\\.')}\\.exe$`),
-  new RegExp(`^LearnFlip-${version.replace(/\./g, '\\.')}-.+\\.(dmg|zip)$`),
+  /^LearnFlip\.exe$/,
 ]
 
-for (const name of fs.readdirSync(releaseDir)) {
+const junkPatterns = [
+  /^builder-debug\.yml$/,
+  /\.blockmap$/,
+  /^__uninstaller-nsis-/,
+  /^win-unpacked$/,
+]
+
+function removeEntry(name) {
   const full = path.join(releaseDir, name)
-  const keep = keepNames.has(name) || keepPatterns.some((re) => re.test(name))
-  if (keep) continue
-  fs.rmSync(full, { recursive: true, force: true })
-  console.log(`Removed ${name}`)
+  try {
+    fs.rmSync(full, { recursive: true, force: true })
+    console.log(`Removed ${name}`)
+    return true
+  } catch (err) {
+    if (err && (err.code === 'EPERM' || err.code === 'EBUSY')) {
+      console.warn(`Skipped ${name} (file in use ? close LearnFlip and run package:clean)`)
+      return false
+    }
+    throw err
+  }
 }
 
-console.log('Release cleaned: kept Windows installer/portable and macOS dmg/zip')
+for (const name of fs.readdirSync(releaseDir)) {
+  if (keepPatterns.some((re) => re.test(name))) continue
+  if (junkPatterns.some((re) => re.test(name))) {
+    removeEntry(name)
+    continue
+  }
+  removeEntry(name)
+}
+
+console.log(`Release cleaned: LearnFlip.exe + LearnFlip Setup ${version}.exe`)

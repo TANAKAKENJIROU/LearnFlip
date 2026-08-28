@@ -6,6 +6,9 @@ node_modules/
 dist/
 dist-electron/
 release/
+apps/desktop/release-build/
+apps/desktop/portable/
+apps/desktop/release-mac/
 apps/desktop/build/
 apps/desktop/public/icon.png
 apps/desktop/public/favicon.ico

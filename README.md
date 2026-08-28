@@ -18,12 +18,12 @@ pnpm --filter @learnflip/desktop package:win   # Windows: portable + installer
 pnpm --filter @learnflip/desktop package:mac   # macOS: .dmg + .zip (run on a Mac)
 ```
 
-Artifacts in `apps/desktop/release/`:
+Artifacts in `apps/desktop/release/` (Windows):
 
-- Windows: `win-unpacked/LearnFlip.exe`, `LearnFlip Setup x.y.z.exe`
-- macOS: `LearnFlip-x.y.z-arm64.dmg`, `LearnFlip-x.y.z-x64.dmg` (+ zip)
+- `LearnFlip.exe` ? portable single-file (no install)
+- `LearnFlip Setup x.y.z.exe` ? Windows installer
 
-macOS builds are also produced by GitHub Actions (workflow **Release macOS**) and attached to the GitHub Release.
+macOS: `apps/desktop/release-mac/` (`pnpm --filter @learnflip/desktop package:mac:download`) or [GitHub Releases v1.0.17](https://github.com/TANAKAKENJIROU/LearnFlip/releases/tag/v1.0.17).
 
 ## Versioning
 
