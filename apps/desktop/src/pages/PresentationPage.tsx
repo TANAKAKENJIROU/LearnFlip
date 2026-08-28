@@ -305,6 +305,8 @@ export default function PresentationPage() {
             </div>
           </div>
 
+          <div className="calendar-spine" aria-hidden="true" />
+
           <div className="calendar-binder-row" aria-hidden="true">
             {Array.from({ length: 14 }, (_, i) => (
               <span key={i} className="calendar-ring" />
