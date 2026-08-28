@@ -29,7 +29,7 @@ macOS builds are also produced by GitHub Actions (workflow **Release macOS**) an
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **1.0.16** (desktop MVP)
+Current: **1.0.17** (desktop MVP)
 
 ## Features (0.2.0)
 

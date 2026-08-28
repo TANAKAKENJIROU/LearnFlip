@@ -2,6 +2,13 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.0.17] - 2026-08-28
+
+### Fixed
+
+- Two pages meet flush on the center axis so the flip lands aligned with no end-of-animation snap
+- Transparent spine fade at the binding seam (top and bottom) for a see-through gutter effect
+
 ## [1.0.16] - 2026-08-24
 
 ### Added
