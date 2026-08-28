@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import type { AppSettings, PresentationSession } from './api-types'
+import type { AppSettings, PresentationSession, TopicRow } from './api-types'
 import type { DeckWithStats, EntryRow } from './types'
 
 declare global {
@@ -13,10 +13,16 @@ declare global {
       }
       decks: {
         list: () => Promise<DeckWithStats[]>
-        create: (name: string, description?: string) => Promise<{ id: string }>
+        create: (name: string, description?: string, topicId?: string | null) => Promise<{ id: string }>
         update: (id: string, patch: Record<string, unknown>) => Promise<void>
         delete: (id: string) => Promise<void>
         setCover: (deckId: string, sourcePath: string) => Promise<string>
+      }
+      topics: {
+        list: () => Promise<TopicRow[]>
+        create: (name: string) => Promise<TopicRow>
+        update: (id: string, patch: Record<string, unknown>) => Promise<void>
+        delete: (id: string) => Promise<void>
       }
       entries: {
         list: (deckId: string) => Promise<EntryRow[]>
@@ -33,7 +39,12 @@ declare global {
         openImage: () => Promise<string | null>
       }
       import: {
-        csv: (path: string, name: string, description?: string) => Promise<{ deck: { id: string }; count: number }>
+        csv: (
+          path: string,
+          name: string,
+          description?: string,
+          topicId?: string | null,
+        ) => Promise<{ deck: { id: string }; count: number }>
       }
       presentation: {
         open: (session: PresentationSession) => Promise<void>

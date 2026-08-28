@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TopicRow } from '../types'
 import { CloseIcon } from './Icons'
 
 type Tab = 'csv' | 'manual'
 
 export default function AddDeckModal({
+  topics,
   onClose,
   onSaved,
 }: {
+  topics: TopicRow[]
   onClose: () => void
   onSaved: () => void
 }) {
@@ -20,6 +23,7 @@ export default function AddDeckModal({
   const [coverPath, setCoverPath] = useState<string | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
   const [rows, setRows] = useState([{ term: '', meaning: '' }])
+  const [topicId, setTopicId] = useState<string>('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -53,10 +57,15 @@ export default function AddDeckModal({
           setError('Select CSV')
           return
         }
-        const result = await api.import.csv(csvPath, name.trim(), description.trim() || undefined)
+        const result = await api.import.csv(
+          csvPath,
+          name.trim(),
+          description.trim() || undefined,
+          topicId || null,
+        )
         deckId = result.deck.id
       } else {
-        const deck = await api.decks.create(name.trim(), description.trim() || undefined)
+        const deck = await api.decks.create(name.trim(), description.trim() || undefined, topicId || null)
         deckId = deck.id
         for (const row of rows) {
           if (row.term.trim() && row.meaning.trim()) {
@@ -100,6 +109,21 @@ export default function AddDeckModal({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
+      </Field>
+
+      <Field label={t('app.topic')}>
+        <select
+          className="w-full border rounded-lg px-3 py-2 text-sm"
+          value={topicId}
+          onChange={(e) => setTopicId(e.target.value)}
+        >
+          <option value="">{t('app.uncategorized')}</option>
+          {topics.map((topic) => (
+            <option key={topic.id} value={topic.id}>
+              {topic.name}
+            </option>
+          ))}
+        </select>
       </Field>
 
       <Field label={t('app.uploadCover')}>

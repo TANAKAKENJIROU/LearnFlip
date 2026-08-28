@@ -25,6 +25,7 @@ export interface PresentationSession {
   cards: { entryId: string; term: string; meaning: string }[]
   intervalMs: number
   deckOrder: string[]
+  runMode?: 'forward' | 'random'
 }
 
 let presentationSession: PresentationSession | null = null
@@ -174,6 +175,8 @@ function registerIpc() {
       presentationFontScale: db.getSetting('presentationFontScale', 1),
       showProgressInPresentation: db.getSetting('showProgressInPresentation', false),
       uiTheme: db.getSetting('uiTheme', 'light'),
+      runMode: db.getSetting('runMode', 'forward'),
+      presentationTheme: db.getSetting('presentationTheme', 'light'),
     }
   })
 
@@ -193,16 +196,33 @@ function registerIpc() {
     })
   })
 
-  ipcMain.handle('decks:create', (_e, name: string, description?: string) => {
-    return db.createDeck(name, description)
+  ipcMain.handle('decks:create', (_e, name: string, description?: string, topicId?: string | null) => {
+    return db.createDeck(name, description, topicId)
   })
 
   ipcMain.handle('decks:update', (_e, id: string, patch: Record<string, unknown>) => {
-    db.updateDeck(id, patch as { name?: string; description?: string; cover_path?: string | null })
+    db.updateDeck(id, patch as {
+      name?: string
+      description?: string
+      cover_path?: string | null
+      topic_id?: string | null
+    })
   })
 
   ipcMain.handle('decks:delete', (_e, id: string) => {
     db.deleteDeck(id)
+  })
+
+  ipcMain.handle('topics:list', () => db.listTopics())
+
+  ipcMain.handle('topics:create', (_e, name: string) => db.createTopic(name))
+
+  ipcMain.handle('topics:update', (_e, id: string, patch: Record<string, unknown>) => {
+    db.updateTopic(id, patch as { name?: string; sort_order?: number })
+  })
+
+  ipcMain.handle('topics:delete', (_e, id: string) => {
+    db.deleteTopic(id)
   })
 
   ipcMain.handle('entries:list', (_e, deckId: string) => db.listEntries(deckId))
@@ -243,7 +263,7 @@ function registerIpc() {
     return result.filePaths[0]
   })
 
-  ipcMain.handle('import:csv', (_e, csvPath: string, deckName: string, description?: string) => {
+  ipcMain.handle('import:csv', (_e, csvPath: string, deckName: string, description?: string, topicId?: string | null) => {
     const content = fs.readFileSync(csvPath, 'utf-8')
     const rows = parseCsvVocabulary(content)
 
@@ -253,7 +273,7 @@ function registerIpc() {
       )
     }
 
-    const deck = db.createDeck(deckName, description)
+    const deck = db.createDeck(deckName, description, topicId)
     db.addEntriesBatch(deck.id, rows)
     const stats = db.deckStats(deck.id)
     return { deck, count: stats.total }

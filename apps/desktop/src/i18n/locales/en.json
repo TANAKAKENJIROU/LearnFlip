@@ -30,6 +30,22 @@
     "selectDeck": "Select at least one deck.",
     "theme": "Theme",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "themeWhite": "White",
+    "themeTransparent": "Transparent",
+    "runMode": "Run mode",
+    "runForward": "Forward",
+    "runRandom": "Random shuffle",
+    "presentationTheme": "Flip window background",
+    "intervalSettings": "Settings",
+    "customInterval": "Custom interval (seconds)",
+    "apply": "Apply",
+    "files": "Files",
+    "addTopic": "Topic",
+    "topicName": "Topic name",
+    "topic": "Topic",
+    "uncategorized": "Uncategorized",
+    "selectTopic": "Select all in {{name}}",
+    "deleteTopicConfirm": "Delete topic? Files will become uncategorized."
   }
 }

@@ -12,8 +12,16 @@ export interface DeckRow {
   name: string
   description: string | null
   cover_path: string | null
+  topic_id: string | null
   created_at: string
   updated_at: string
+}
+
+export interface TopicRow {
+  id: string
+  name: string
+  sort_order: number
+  created_at: string
 }
 
 export interface EntryRow {
@@ -150,7 +158,61 @@ export class DatabaseService {
 
       CREATE INDEX IF NOT EXISTS idx_entries_deck ON entries(deck_id);
       CREATE INDEX IF NOT EXISTS idx_entries_visible ON entries(visible);
+
+      CREATE TABLE IF NOT EXISTS topics (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
     `)
+    this.migrateSchema()
+  }
+
+  private migrateSchema() {
+    const deckCols = this.db.prepare('PRAGMA table_info(decks)').all() as { name: string }[]
+    if (!deckCols.some((c) => c.name === 'topic_id')) {
+      this.db.exec('ALTER TABLE decks ADD COLUMN topic_id TEXT REFERENCES topics(id) ON DELETE SET NULL')
+    }
+  }
+
+  listTopics(): TopicRow[] {
+    return this.db
+      .prepare('SELECT * FROM topics ORDER BY sort_order ASC, name ASC')
+      .all() as unknown as TopicRow[]
+  }
+
+  createTopic(name: string): TopicRow {
+    const id = uuidv4()
+    const sortOrder = Number(
+      (this.db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM topics').get() as { n: number }).n,
+    )
+    this.db.prepare('INSERT INTO topics(id, name, sort_order) VALUES (?, ?, ?)').run(id, name.trim(), sortOrder)
+    this.flush()
+    return this.db.prepare('SELECT * FROM topics WHERE id = ?').get(id) as unknown as TopicRow
+  }
+
+  updateTopic(id: string, patch: { name?: string; sort_order?: number }) {
+    const sets: string[] = []
+    const vals: SqlValue[] = []
+    if (patch.name !== undefined) {
+      sets.push('name = ?')
+      vals.push(patch.name.trim())
+    }
+    if (patch.sort_order !== undefined) {
+      sets.push('sort_order = ?')
+      vals.push(patch.sort_order)
+    }
+    if (sets.length === 0) return
+    vals.push(id)
+    this.db.prepare(`UPDATE topics SET ${sets.join(', ')} WHERE id = ?`).run(...vals)
+    this.flush()
+  }
+
+  deleteTopic(id: string) {
+    this.db.prepare('UPDATE decks SET topic_id = NULL WHERE topic_id = ?').run(id)
+    this.db.prepare('DELETE FROM topics WHERE id = ?').run(id)
+    this.flush()
   }
 
   getSetting<T>(key: string, fallback: T): T {
@@ -183,16 +245,19 @@ export class DatabaseService {
     return this.db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as unknown as DeckRow | undefined
   }
 
-  createDeck(name: string, description?: string): DeckRow {
+  createDeck(name: string, description?: string, topicId?: string | null): DeckRow {
     const id = uuidv4()
     this.db
-      .prepare('INSERT INTO decks(id, name, description) VALUES (?, ?, ?)')
-      .run(id, name, description ?? null)
+      .prepare('INSERT INTO decks(id, name, description, topic_id) VALUES (?, ?, ?, ?)')
+      .run(id, name, description ?? null, topicId ?? null)
     this.flush()
     return this.getDeck(id)!
   }
 
-  updateDeck(id: string, patch: { name?: string; description?: string; cover_path?: string | null }) {
+  updateDeck(
+    id: string,
+    patch: { name?: string; description?: string; cover_path?: string | null; topic_id?: string | null },
+  ) {
     const sets: string[] = []
     const vals: SqlValue[] = []
     if (patch.name !== undefined) {
@@ -206,6 +271,10 @@ export class DatabaseService {
     if (patch.cover_path !== undefined) {
       sets.push('cover_path = ?')
       vals.push(patch.cover_path)
+    }
+    if (patch.topic_id !== undefined) {
+      sets.push('topic_id = ?')
+      vals.push(patch.topic_id)
     }
     if (sets.length === 0) return
     sets.push("updated_at = datetime('now')")

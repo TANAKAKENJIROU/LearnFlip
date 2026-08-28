@@ -30,6 +30,22 @@
     "selectDeck": "Ch\u1ecdn \u00edt nh\u1ea5t m\u1ed9t b\u1ed9 t\u1eeb.",
     "theme": "Giao di\u1ec7n",
     "themeLight": "S\u00e1ng",
-    "themeDark": "T\u1ed1i"
+    "themeDark": "T\u1ed1i",
+    "themeWhite": "Tr\u1eafng",
+    "themeTransparent": "Trong su\u1ed1t",
+    "runMode": "C\u00e1ch ch\u1ea1y",
+    "runForward": "Thu\u1eadn",
+    "runRandom": "\u0110\u1ea3o ng\u1eabu nhi\u00ean",
+    "presentationTheme": "N\u1ec1n c\u1eeda s\u1ed5 l\u1eadt",
+    "intervalSettings": "C\u00e0i \u0111\u1eb7t",
+    "customInterval": "Th\u1eddi gian t\u00f9y ch\u1ec9nh (gi\u00e2y)",
+    "apply": "\u00c1p d\u1ee5ng",
+    "files": "Danh s\u00e1ch file",
+    "addTopic": "Ch\u1ee7 \u0111\u1ec1",
+    "topicName": "T\u00ean ch\u1ee7 \u0111\u1ec1",
+    "topic": "Ch\u1ee7 \u0111\u1ec1",
+    "uncategorized": "Ch\u01b0a ph\u00e2n lo\u1ea1i",
+    "selectTopic": "Ch\u1ecdn t\u1ea5t c\u1ea3 trong {{name}}",
+    "deleteTopicConfirm": "X\u00f3a ch\u1ee7 \u0111\u1ec1? C\u00e1c file s\u1ebd chuy\u1ec3n v\u1ec1 ch\u01b0a ph\u00e2n lo\u1ea1i."
   }
 }

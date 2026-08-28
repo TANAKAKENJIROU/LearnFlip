@@ -29,7 +29,7 @@ macOS: `apps/desktop/release-mac/` (`pnpm --filter @learnflip/desktop package:ma
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **1.0.17** (desktop MVP)
+Current: **2.0.0** (desktop MVP)
 
 ## Features (0.2.0)
 

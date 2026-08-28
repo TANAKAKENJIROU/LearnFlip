@@ -1,5 +1,9 @@
 export type UiLanguage = 'vi' | 'en' | 'ja'
 
+export type RunMode = 'forward' | 'random'
+
+export type PresentationTheme = 'light' | 'dark' | 'transparent'
+
 export interface Deck {
   id: string
   name: string
@@ -35,6 +39,8 @@ export interface AppSettings {
   flipAnimation: boolean
   presentationFontScale: number
   showProgressInPresentation: boolean
+  runMode: RunMode
+  presentationTheme: PresentationTheme
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -43,4 +49,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   flipAnimation: true,
   presentationFontScale: 1,
   showProgressInPresentation: false,
+  runMode: 'forward',
+  presentationTheme: 'light',
 }

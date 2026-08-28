@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DeckRow, EntryRow, DeckWithStats } from '../types'
+import type { DeckRow, EntryRow, DeckWithStats, TopicRow } from '../types'
 import InlineText from './InlineText'
 import CoverThumb from './CoverThumb'
 import { EyeOpenIcon, EyeClosedIcon, CloseIcon } from './Icons'
 
 export default function DeckEditorModal({
   deckId,
+  topics,
   scrollToEntryId,
   onClose,
   onSaved,
   onLiveChange,
 }: {
   deckId: string
+  topics: TopicRow[]
   scrollToEntryId?: string | null
   onClose: () => void
   onSaved: () => void
@@ -23,6 +25,7 @@ export default function DeckEditorModal({
   const [deck, setDeck] = useState<DeckRow | null>(null)
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [name, setName] = useState('')
+  const [topicId, setTopicId] = useState<string>('')
   const listRef = useRef<HTMLDivElement>(null)
 
   const load = async () => {
@@ -31,6 +34,7 @@ export default function DeckEditorModal({
     if (d) {
       setDeck(d)
       setName(d.name)
+      setTopicId(d.topic_id ?? '')
     }
     const rows = await api.entries.list(deckId)
     setEntries(rows)
@@ -51,7 +55,7 @@ export default function DeckEditorModal({
   }, [scrollToEntryId, entries])
 
   const saveMeta = async () => {
-    await api.decks.update(deckId, { name: name.trim() })
+    await api.decks.update(deckId, { name: name.trim(), topic_id: topicId || null })
     onSaved()
   }
 
@@ -104,10 +108,23 @@ export default function DeckEditorModal({
         </div>
 
         <input
-          className="w-full border rounded-lg px-3 py-2 mb-4 text-sm"
+          className="w-full border rounded-lg px-3 py-2 mb-2 text-sm"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+
+        <select
+          className="w-full border rounded-lg px-3 py-2 mb-4 text-sm"
+          value={topicId}
+          onChange={(e) => setTopicId(e.target.value)}
+        >
+          <option value="">{t('app.uncategorized')}</option>
+          {topics.map((topic) => (
+            <option key={topic.id} value={topic.id}>
+              {topic.name}
+            </option>
+          ))}
+        </select>
 
         <div className="border rounded-xl divide-y max-h-64 overflow-auto mb-4" ref={listRef}>
           {entries.map((entry) => (

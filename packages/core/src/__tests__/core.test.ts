@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { buildPlaylist, clampIntervalMs, PlaybackController } from '../index'
+import { buildPlaylist, clampIntervalMs, PlaybackController, shufflePlaylist } from '../index'
 
 describe('buildPlaylist', () => {
   it('orders by deck then sort_order and skips hidden', () => {
@@ -127,6 +127,19 @@ describe('PlaybackController', () => {
     expect(pc.getCurrentCard()?.meaning).toBe('uno')
     expect(seen).toEqual(['one:1', 'one:uno'])
     pc.stop()
+  })
+})
+
+describe('shufflePlaylist', () => {
+  it('returns a permutation of the same cards', () => {
+    const cards = [
+      { entryId: '1', term: 'a', meaning: '1' },
+      { entryId: '2', term: 'b', meaning: '2' },
+      { entryId: '3', term: 'c', meaning: '3' },
+    ]
+    const shuffled = shufflePlaylist(cards, () => 0)
+    expect(shuffled.map((c) => c.entryId).sort()).toEqual(['1', '2', '3'])
+    expect(shuffled).not.toEqual(cards)
   })
 })
 

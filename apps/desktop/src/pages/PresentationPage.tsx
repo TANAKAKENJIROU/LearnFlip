@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PlaybackController } from '@learnflip/core'
-import { applyUiTheme } from '../theme'
+import { applyPresentationTheme, type PresentationTheme } from '../theme'
 
 interface Session {
   cards: { entryId: string; term: string; meaning: string }[]
@@ -33,10 +33,10 @@ export default function PresentationPage() {
   useEffect(() => {
     document.documentElement.classList.add('presentation-mode')
     document.body.classList.add('presentation-mode')
-    void api.settings.getAll().then((s) => applyUiTheme(s.uiTheme === 'dark' ? 'dark' : 'light'))
+    void api.settings.getAll().then((s) => applyPresentationTheme(s.presentationTheme ?? 'light'))
     const offTheme = api.settings.onChanged((payload) => {
-      if (payload.key === 'uiTheme') {
-        applyUiTheme(payload.value === 'dark' ? 'dark' : 'light')
+      if (payload.key === 'presentationTheme') {
+        applyPresentationTheme((payload.value as PresentationTheme) ?? 'light')
       }
     })
     return () => {

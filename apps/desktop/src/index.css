@@ -323,6 +323,37 @@ html.theme-dark .calendar-spine {
   );
 }
 
+html.theme-transparent .paper-under,
+html.theme-transparent .paper-bottom-static,
+html.theme-transparent .flip-face-front .flip-paper,
+html.theme-transparent .flip-face-back .flip-paper {
+  background: transparent !important;
+}
+
+html.theme-transparent .calendar-spine {
+  background: transparent;
+}
+
+html.theme-transparent .calendar-ring {
+  opacity: 0.35;
+}
+
+html.theme-transparent .sheet-text-term {
+  color: #111827;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+}
+
+html.theme-transparent .sheet-text-meaning {
+  color: #1e40af;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+}
+
+html.theme-transparent.theme-dark .sheet-text-term,
+html.theme-transparent.theme-dark .sheet-text-meaning {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.65);
+}
+
 .calendar-binder-row {
   position: absolute;
   left: 1%;

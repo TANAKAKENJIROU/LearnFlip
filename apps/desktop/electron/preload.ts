@@ -12,13 +12,20 @@ const api = {
   },
   decks: {
     list: () => ipcRenderer.invoke('decks:list'),
-    create: (name: string, description?: string) =>
-      ipcRenderer.invoke('decks:create', name, description),
+    create: (name: string, description?: string, topicId?: string | null) =>
+      ipcRenderer.invoke('decks:create', name, description, topicId),
     update: (id: string, patch: Record<string, unknown>) =>
       ipcRenderer.invoke('decks:update', id, patch),
     delete: (id: string) => ipcRenderer.invoke('decks:delete', id),
     setCover: (deckId: string, sourcePath: string) =>
       ipcRenderer.invoke('deck:setCover', deckId, sourcePath),
+  },
+  topics: {
+    list: () => ipcRenderer.invoke('topics:list'),
+    create: (name: string) => ipcRenderer.invoke('topics:create', name),
+    update: (id: string, patch: Record<string, unknown>) =>
+      ipcRenderer.invoke('topics:update', id, patch),
+    delete: (id: string) => ipcRenderer.invoke('topics:delete', id),
   },
   entries: {
     list: (deckId: string) => ipcRenderer.invoke('entries:list', deckId),
@@ -38,8 +45,8 @@ const api = {
     openImage: () => ipcRenderer.invoke('dialog:openImage'),
   },
   import: {
-    csv: (path: string, name: string, description?: string) =>
-      ipcRenderer.invoke('import:csv', path, name, description),
+    csv: (path: string, name: string, description?: string, topicId?: string | null) =>
+      ipcRenderer.invoke('import:csv', path, name, description, topicId),
   },
   presentation: {
     open: (session: unknown) => ipcRenderer.invoke('presentation:open', session),

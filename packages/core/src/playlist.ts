@@ -34,6 +34,16 @@ export function buildPlaylist(
   return cards
 }
 
+/** Fisher?Yates shuffle for random run mode. */
+export function shufflePlaylist(cards: PlaybackCard[], random = Math.random): PlaybackCard[] {
+  const copy = [...cards]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
 export function clampIntervalMs(ms: number): number {
   const min = 500
   const max = 60_000
