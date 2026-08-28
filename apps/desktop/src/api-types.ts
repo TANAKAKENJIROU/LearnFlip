@@ -12,6 +12,9 @@ export interface AppSettings {
   uiTheme: 'light' | 'dark'
   runMode: RunMode
   presentationTheme: PresentationTheme
+  presentationTermColor: string
+  presentationMeaningColor: string
+  presentationAlwaysOnTop: boolean
 }
 
 export interface PresentationSession {

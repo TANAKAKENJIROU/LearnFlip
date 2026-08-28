@@ -4,7 +4,7 @@
     "searchPlaceholder": "Search vocabulary...",
     "addFile": "Add file",
     "run": "Run",
-    "interval": "Flip interval (seconds)",
+    "interval": "Flip interval",
     "language": "Language",
     "langVi": "Ti\u1ebfng Vi\u1ec7t",
     "langEn": "English",
@@ -46,6 +46,10 @@
     "topic": "Topic",
     "uncategorized": "Uncategorized",
     "selectTopic": "Select all in {{name}}",
-    "deleteTopicConfirm": "Delete topic? Files will become uncategorized."
+    "deleteTopicConfirm": "Delete topic? Files will become uncategorized.",
+    "textColors": "Flip text colors",
+    "termColor": "Term",
+    "meaningColor": "Meaning",
+    "alwaysOnTop": "Always on top of other windows"
   }
 }

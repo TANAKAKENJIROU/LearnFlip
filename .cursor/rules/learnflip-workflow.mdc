@@ -1,0 +1,45 @@
+---
+description: LearnFlip agreed workflow ? apply autonomously every session; do not re-ask
+alwaysApply: true
+---
+
+# LearnFlip ? Quy tr?nh l?m vi?c (?? th?ng nh?t)
+
+Lu?n tu?n th? quy tr?nh n?y cho m?i y?u c?u t?nh n?ng/s?a l?i/ph?t h?nh tr?n LearnFlip. **Kh?ng h?i l?i** c?c c?u nh? Ågc? commit kh?ng?Åh, Ågc? build release kh?ng?Åh, Ågc? push GitHub kh?ng?Åh ? t? th?c hi?n theo quy tr?nh d??i ??y.
+
+## Sau m?i y?u c?u (feature / fix)
+
+1. **Ph?n t?ch** Å® tri?n khai code
+2. **Test**: `pnpm test` + `pnpm typecheck`
+3. **Release Windows** (local): `pnpm --filter @learnflip/desktop package:win`  
+   - N?u `release/win-unpacked` b? kh?a: build sang `release-build` r?i copy `LearnFlip.exe` + `LearnFlip Setup {version}.exe` v?o `release/`
+4. **Release macOS**: push tag `v{version}` Å® GitHub Actions `release-macos.yml`; t?i v? `release-mac/` b?ng `package:mac:download`
+5. **D?n** `apps/desktop/release/`: ch? gi? `LearnFlip.exe` + `LearnFlip Setup {version}.exe`
+6. **Commit + push** GitHub (tag khi ph?t h?nh phi?n b?n m?i)
+7. **B?o c?o** k?t qu?: ???ng d?n artifact, tag, link GitHub Release
+
+## Layout release
+
+| N?n t?ng | Th? m?c / artifact |
+|----------|-------------------|
+| Windows | `apps/desktop/release/LearnFlip.exe` + `LearnFlip Setup x.y.z.exe` |
+| macOS | `apps/desktop/release-mac/` ho?c [GitHub Releases](https://github.com/TANAKAKENJIROU/LearnFlip/releases) |
+
+## Phi?n b?n
+
+- Semantic versioning; c?p nh?t `package.json` root + `apps/desktop/package.json` c?ng nhau
+- Tag: `v{version}`
+
+## UI / s?n ph?m (?? c? ? gi? nh?t qu?n)
+
+- Run mode: thu?n / ??o ng?u nhi?n
+- N?n c?a s? l?t: tr?ng / t?i / trong su?t
+- M?u ch? l?t: t? v?ng + ngh?a (color picker)
+- Th?i gian l?t: slider + preset/nh?p tay trong **C?i ??t**
+- Ch? ?? (topics) + checkbox ch?n nhanh c? nh?m
+- **Lu?n hi?n th? tr?n c?ng** cho c?a s? l?t
+
+## Kh?ng h?i l?i
+
+- ??ng h?i c? commit/push/build/release hay kh?ng ? l?m xong r?i b?o c?o.
+- ??ng h?i l?i quy tr?nh ?? n?u tr?n tr? khi user thay ??i quy tr?nh m?i.

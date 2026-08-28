@@ -4,7 +4,7 @@
     "searchPlaceholder": "T\u00ecm t\u1eeb v\u1ef1ng...",
     "addFile": "Th\u00eam file",
     "run": "Ch\u1ea1y",
-    "interval": "Th\u1eddi gian chuy\u1ec3n (\u0111\u1ec3m gi\u00e2y)",
+    "interval": "Th\u1eddi gian l\u1eadt",
     "language": "Ng\u00f4n ng\u1eef",
     "langVi": "Ti\u1ebfng Vi\u1ec7t",
     "langEn": "English",
@@ -46,6 +46,10 @@
     "topic": "Ch\u1ee7 \u0111\u1ec1",
     "uncategorized": "Ch\u01b0a ph\u00e2n lo\u1ea1i",
     "selectTopic": "Ch\u1ecdn t\u1ea5t c\u1ea3 trong {{name}}",
-    "deleteTopicConfirm": "X\u00f3a ch\u1ee7 \u0111\u1ec1? C\u00e1c file s\u1ebd chuy\u1ec3n v\u1ec1 ch\u01b0a ph\u00e2n lo\u1ea1i."
+    "deleteTopicConfirm": "X\u00f3a ch\u1ee7 \u0111\u1ec1? C\u00e1c file s\u1ebd chuy\u1ec3n v\u1ec1 ch\u01b0a ph\u00e2n lo\u1ea1i.",
+    "textColors": "M\u00e0u ch\u1eef khi l\u1eadt",
+    "termColor": "T\u1eeb v\u1ef1ng",
+    "meaningColor": "Ngh\u0129a",
+    "alwaysOnTop": "Lu\u00f4n hi\u1ec3n th\u1ecb tr\u00ean c\u00f9ng"
   }
 }

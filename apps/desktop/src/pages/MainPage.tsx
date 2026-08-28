@@ -7,7 +7,7 @@ import AddDeckModal from '../components/AddDeckModal'
 import DeckEditorModal from '../components/DeckEditorModal'
 import { PlayIcon } from '../components/Icons'
 import CoverThumb from '../components/CoverThumb'
-import { applyUiTheme } from '../theme'
+import { applyUiTheme, DEFAULT_PRESENTATION_MEANING_COLOR, DEFAULT_PRESENTATION_TERM_COLOR } from '../theme'
 
 const INTERVAL_PRESETS = [0.5, 1, 2, 3, 5, 10, 30]
 
@@ -23,6 +23,9 @@ export default function MainPage() {
   const [showIntervalSettings, setShowIntervalSettings] = useState(false)
   const [runMode, setRunMode] = useState<RunMode>('forward')
   const [presentationTheme, setPresentationTheme] = useState<PresentationTheme>('light')
+  const [termColor, setTermColor] = useState(DEFAULT_PRESENTATION_TERM_COLOR)
+  const [meaningColor, setMeaningColor] = useState(DEFAULT_PRESENTATION_MEANING_COLOR)
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false)
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] = useState<EntryRow[]>([])
   const [showAdd, setShowAdd] = useState(false)
@@ -45,6 +48,9 @@ export default function MainPage() {
     setCustomInterval(String(sec))
     setRunMode(settings.runMode ?? 'forward')
     setPresentationTheme(settings.presentationTheme ?? 'light')
+    setTermColor(settings.presentationTermColor ?? DEFAULT_PRESENTATION_TERM_COLOR)
+    setMeaningColor(settings.presentationMeaningColor ?? DEFAULT_PRESENTATION_MEANING_COLOR)
+    setAlwaysOnTop(settings.presentationAlwaysOnTop ?? false)
     const nextTheme = settings.uiTheme === 'dark' ? 'dark' : 'light'
     setTheme(nextTheme)
     applyUiTheme(nextTheme)
@@ -134,6 +140,21 @@ export default function MainPage() {
   const changePresentationTheme = async (next: PresentationTheme) => {
     setPresentationTheme(next)
     await api.settings.set('presentationTheme', next)
+  }
+
+  const changeTermColor = async (color: string) => {
+    setTermColor(color)
+    await api.settings.set('presentationTermColor', color)
+  }
+
+  const changeMeaningColor = async (color: string) => {
+    setMeaningColor(color)
+    await api.settings.set('presentationMeaningColor', color)
+  }
+
+  const changeAlwaysOnTop = async (checked: boolean) => {
+    setAlwaysOnTop(checked)
+    await api.settings.set('presentationAlwaysOnTop', checked)
   }
 
   const saveInterval = async (sec: number) => {
@@ -435,8 +456,46 @@ export default function MainPage() {
           </div>
 
           <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{t('app.textColors')}</label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-gray-600 shrink-0">{t('app.termColor')}</span>
+                <input
+                  type="color"
+                  value={termColor}
+                  onChange={(e) => void changeTermColor(e.target.value)}
+                  className="w-10 h-8 rounded border cursor-pointer"
+                  aria-label={t('app.termColor')}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-gray-600 shrink-0">{t('app.meaningColor')}</span>
+                <input
+                  type="color"
+                  value={meaningColor}
+                  onChange={(e) => void changeMeaningColor(e.target.value)}
+                  className="w-10 h-8 rounded border cursor-pointer"
+                  aria-label={t('app.meaningColor')}
+                />
+              </label>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              className="w-4 h-4 accent-primary"
+              checked={alwaysOnTop}
+              onChange={(e) => void changeAlwaysOnTop(e.target.checked)}
+            />
+            <span className="text-sm text-gray-700">{t('app.alwaysOnTop')}</span>
+          </label>
+
+          <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-sm font-medium text-gray-700">{t('app.interval')}</label>
+              <label className="text-sm font-medium text-gray-700">
+                {t('app.interval')}: {intervalSec}s
+              </label>
               <button
                 type="button"
                 className="text-sm text-primary hover:underline"
@@ -445,18 +504,6 @@ export default function MainPage() {
               >
                 {t('app.intervalSettings')}
               </button>
-            </div>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {INTERVAL_PRESETS.map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  className={`px-3 py-1 rounded-full text-sm border ${intervalSec === sec ? 'bg-primary text-white border-primary' : 'hover:bg-gray-50'}`}
-                  onClick={() => void saveInterval(sec)}
-                >
-                  {sec}s
-                </button>
-              ))}
             </div>
             <input
               type="range"
@@ -467,31 +514,44 @@ export default function MainPage() {
               onChange={(e) => void saveInterval(Number(e.target.value))}
               className="w-full"
             />
-            <div className="text-sm text-gray-600 mt-1">{intervalSec}s</div>
             {showIntervalSettings && (
-              <div className="mt-3 flex gap-2 items-end">
-                <label className="flex-1 text-sm">
-                  <span className="block text-gray-600 mb-1">{t('app.customInterval')}</span>
-                  <input
-                    type="number"
-                    min={0.5}
-                    max={60}
-                    step={0.1}
-                    className="w-full border rounded-lg px-3 py-2"
-                    value={customInterval}
-                    onChange={(e) => setCustomInterval(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') applyCustomInterval()
-                    }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm"
-                  onClick={applyCustomInterval}
-                >
-                  {t('app.apply')}
-                </button>
+              <div className="mt-3 space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {INTERVAL_PRESETS.map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      className={`px-3 py-1 rounded-full text-sm border ${intervalSec === sec ? 'bg-primary text-white border-primary' : 'hover:bg-gray-50'}`}
+                      onClick={() => void saveInterval(sec)}
+                    >
+                      {sec}s
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2 items-end">
+                  <label className="flex-1 text-sm">
+                    <span className="block text-gray-600 mb-1">{t('app.customInterval')}</span>
+                    <input
+                      type="number"
+                      min={0.5}
+                      max={60}
+                      step={0.1}
+                      className="w-full border rounded-lg px-3 py-2"
+                      value={customInterval}
+                      onChange={(e) => setCustomInterval(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') applyCustomInterval()
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm"
+                    onClick={applyCustomInterval}
+                  >
+                    {t('app.apply')}
+                  </button>
+                </div>
               </div>
             )}
           </div>

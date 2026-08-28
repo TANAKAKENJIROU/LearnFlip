@@ -130,6 +130,7 @@ function createPresentationWindow() {
   }
 
   const size = 720
+  const alwaysOnTop = db.getSetting('presentationAlwaysOnTop', false)
   presentationWindow = new BrowserWindow({
     width: size,
     height: size,
@@ -141,6 +142,7 @@ function createPresentationWindow() {
     backgroundColor: '#00000000',
     hasShadow: false,
     frame: false,
+    alwaysOnTop,
     // Disable OS resize so dragging the center never changes size
     resizable: false,
     maximizable: false,
@@ -177,6 +179,9 @@ function registerIpc() {
       uiTheme: db.getSetting('uiTheme', 'light'),
       runMode: db.getSetting('runMode', 'forward'),
       presentationTheme: db.getSetting('presentationTheme', 'light'),
+      presentationTermColor: db.getSetting('presentationTermColor', '#111827'),
+      presentationMeaningColor: db.getSetting('presentationMeaningColor', '#1e40af'),
+      presentationAlwaysOnTop: db.getSetting('presentationAlwaysOnTop', false),
     }
   })
 
@@ -184,6 +189,9 @@ function registerIpc() {
 
   ipcMain.handle('settings:set', (_e, key: string, value: unknown) => {
     db.setSetting(key, value)
+    if (key === 'presentationAlwaysOnTop' && presentationWindow) {
+      presentationWindow.setAlwaysOnTop(Boolean(value))
+    }
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send('settings:changed', { key, value })
     }

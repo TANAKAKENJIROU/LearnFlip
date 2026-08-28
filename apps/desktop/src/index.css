@@ -200,16 +200,11 @@ html.theme-dark .paper-bottom-static {
 }
 
 .sheet-text-term {
-  color: #111827;
+  color: var(--presentation-term-color, #111827);
 }
 
 .sheet-text-meaning {
-  color: #1e40af;
-}
-
-html.theme-dark .sheet-text-term,
-html.theme-dark .sheet-text-meaning {
-  color: #ffffff;
+  color: var(--presentation-meaning-color, #1e40af);
 }
 
 html.theme-dark .sheet-input {
@@ -339,18 +334,17 @@ html.theme-transparent .calendar-ring {
 }
 
 html.theme-transparent .sheet-text-term {
-  color: #111827;
+  color: var(--presentation-term-color, #111827);
   text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
 }
 
 html.theme-transparent .sheet-text-meaning {
-  color: #1e40af;
+  color: var(--presentation-meaning-color, #1e40af);
   text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
 }
 
 html.theme-transparent.theme-dark .sheet-text-term,
 html.theme-transparent.theme-dark .sheet-text-meaning {
-  color: #ffffff;
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.65);
 }
 

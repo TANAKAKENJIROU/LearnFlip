@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { PlaybackController } from '@learnflip/core'
-import { applyPresentationTheme, type PresentationTheme } from '../theme'
+import {
+  applyPresentationTheme,
+  applyPresentationTextColors,
+  DEFAULT_PRESENTATION_MEANING_COLOR,
+  DEFAULT_PRESENTATION_TERM_COLOR,
+  type PresentationTheme,
+} from '../theme'
 
 interface Session {
   cards: { entryId: string; term: string; meaning: string }[]
@@ -33,10 +39,20 @@ export default function PresentationPage() {
   useEffect(() => {
     document.documentElement.classList.add('presentation-mode')
     document.body.classList.add('presentation-mode')
-    void api.settings.getAll().then((s) => applyPresentationTheme(s.presentationTheme ?? 'light'))
+    const applySettings = (s: Awaited<ReturnType<typeof api.settings.getAll>>) => {
+      applyPresentationTheme(s.presentationTheme ?? 'light')
+      applyPresentationTextColors(
+        s.presentationTermColor ?? DEFAULT_PRESENTATION_TERM_COLOR,
+        s.presentationMeaningColor ?? DEFAULT_PRESENTATION_MEANING_COLOR,
+      )
+    }
+    void api.settings.getAll().then(applySettings)
     const offTheme = api.settings.onChanged((payload) => {
       if (payload.key === 'presentationTheme') {
         applyPresentationTheme((payload.value as PresentationTheme) ?? 'light')
+      }
+      if (payload.key === 'presentationTermColor' || payload.key === 'presentationMeaningColor') {
+        void api.settings.getAll().then(applySettings)
       }
     })
     return () => {
