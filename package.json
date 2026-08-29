@@ -1,6 +1,6 @@
 {
   "name": "learnflip",
-  "version": "2.0.2",
+  "version": "2.0.4",
   "private": true,
   "description": "Offline vocabulary learning app with auto-flipping calendar-style cards",
   "author": "TANAKAKENJIROU",
@@ -8,6 +8,13 @@
   "engines": {
     "node": ">=20",
     "pnpm": ">=9"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild",
+      "sharp"
+    ]
   },
   "scripts": {
     "dev": "pnpm --filter @learnflip/desktop dev",
