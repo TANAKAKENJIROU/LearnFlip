@@ -1,6 +1,6 @@
 {
   "name": "@learnflip/desktop",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "author": "TANAKAKENJIROU",
@@ -16,7 +16,7 @@
     "lint": "echo ok",
     "package": "pnpm run package:win",
     "package:win": "pnpm run build && electron-builder --win && node scripts/organize-release.mjs && node scripts/clean-release.mjs",
-    "package:mac": "pnpm run build && electron-builder --mac && node scripts/clean-release.mjs",
+    "package:mac": "pnpm run build && electron-builder --mac && node scripts/verify-mac-release.mjs && node scripts/clean-release.mjs",
     "package:mac:download": "node scripts/download-mac-release.mjs",
     "package:clean": "node scripts/clean-release.mjs"
   },
@@ -94,7 +94,7 @@
       "category": "public.app-category.education",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "identity": "-",
+      "identity": null,
       "entitlements": "entitlements.mac.plist",
       "entitlementsInherit": "entitlements.mac.plist"
     },

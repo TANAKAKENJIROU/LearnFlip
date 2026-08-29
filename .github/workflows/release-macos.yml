@@ -31,8 +31,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build macOS packages
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: pnpm --filter @learnflip/desktop package:mac
 
       - name: List release artifacts

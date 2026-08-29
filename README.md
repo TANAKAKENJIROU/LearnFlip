@@ -35,10 +35,11 @@ LearnFlip is **not notarized** with Apple (no paid Developer ID certificate yet)
 2. In **Finder → Applications**, **right-click** `LearnFlip.app` → **Open** (do not double-click the first time).
 3. In the dialog, click **Open** again.
 
-If it still blocks, run in **Terminal**:
+If it still blocks, run in **Terminal** (you may be prompted for your Mac password):
 
 ```bash
-xattr -cr /Applications/LearnFlip.app
+sudo xattr -cr /Applications/LearnFlip.app
+sudo chmod -R u+rwX /Applications/LearnFlip.app
 open /Applications/LearnFlip.app
 ```
 
@@ -48,7 +49,7 @@ After the first successful launch, you can open it normally. To remove this step
 
 [Semantic Versioning 2.0.0](https://semver.org/) ? see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-Current: **2.0.3** (desktop MVP)
+Current: **2.0.4** (desktop MVP)
 
 ## Features (0.2.0)
 

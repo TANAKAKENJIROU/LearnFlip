@@ -2,6 +2,12 @@
 
 All notable changes to **LearnFlip** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [2.0.4] - 2026-08-29
+
+### Fixed
+
+- macOS launch failure (`Launch failed` / error 111): replace broken `codesign --deep` with per-binary ad-hoc signing and let electron-builder sign normally
+
 ## [2.0.3] - 2026-08-29
 
 ### Fixed

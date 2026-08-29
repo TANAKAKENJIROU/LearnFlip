@@ -59,13 +59,9 @@ export default async function afterPack(context) {
       return
     }
     const entitlements = path.join(context.packager.projectDir, 'entitlements.mac.plist')
-    const signArgs = ['--force', '--deep']
-    if (fs.existsSync(entitlements)) {
-      signArgs.push('--entitlements', entitlements)
-    }
-    signArgs.push('--sign', '-', appBundle)
-    execFileSync('codesign', signArgs, { stdio: 'inherit' })
-    console.log(`Ad-hoc signed ${appBundle}`)
+    const { signMacApp } = await import('./sign-mac-app.mjs')
+    signMacApp(appBundle, entitlements)
+    console.log(`Ad-hoc signed ${appBundle} (without --deep)`)
     return
   }
 
