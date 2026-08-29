@@ -9,6 +9,13 @@
     "node": ">=20",
     "pnpm": ">=9"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild",
+      "sharp"
+    ]
+  },
   "scripts": {
     "dev": "pnpm --filter @learnflip/desktop dev",
     "build": "pnpm -r build",
