@@ -50,9 +50,26 @@ function patchExe(rcedit, exe, ico) {
 }
 
 export default async function afterPack(context) {
-  if (process.platform !== 'win32') return
-
   const productName = context.packager.appInfo.productName
+
+  if (process.platform === 'darwin') {
+    const appBundle = path.join(context.appOutDir, `${productName}.app`)
+    if (!fs.existsSync(appBundle)) {
+      console.warn(`afterPack: macOS app bundle missing at ${appBundle}`)
+      return
+    }
+    const entitlements = path.join(context.packager.projectDir, 'entitlements.mac.plist')
+    const signArgs = ['--force', '--deep']
+    if (fs.existsSync(entitlements)) {
+      signArgs.push('--entitlements', entitlements)
+    }
+    signArgs.push('--sign', '-', appBundle)
+    execFileSync('codesign', signArgs, { stdio: 'inherit' })
+    console.log(`Ad-hoc signed ${appBundle}`)
+    return
+  }
+
+  if (process.platform !== 'win32') return
   const ico = path.join(context.packager.projectDir, 'build/icon.ico')
   const rcedit = findRcedit()
   if (!rcedit || !fs.existsSync(ico)) {

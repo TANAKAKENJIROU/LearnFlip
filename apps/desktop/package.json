@@ -1,6 +1,6 @@
 {
   "name": "@learnflip/desktop",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "description": "LearnFlip desktop - Electron + React",
   "author": "TANAKAKENJIROU",
@@ -94,7 +94,9 @@
       "category": "public.app-category.education",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "identity": null
+      "identity": "-",
+      "entitlements": "entitlements.mac.plist",
+      "entitlementsInherit": "entitlements.mac.plist"
     },
     "dmg": {
       "artifactName": "LearnFlip-${version}-${arch}.${ext}"
