@@ -23,7 +23,26 @@ Artifacts in `apps/desktop/release/` (Windows):
 - `LearnFlip.exe` ? portable single-file (no install)
 - `LearnFlip Setup x.y.z.exe` ? Windows installer
 
-macOS: `apps/desktop/release-mac/` (`pnpm --filter @learnflip/desktop package:mac:download`) or [GitHub Releases v1.0.17](https://github.com/TANAKAKENJIROU/LearnFlip/releases/tag/v1.0.17).
+macOS: [GitHub Releases](https://github.com/TANAKAKENJIROU/LearnFlip/releases) (`.dmg` / `.zip` for Apple Silicon and Intel).
+
+### macOS: “Apple could not verify LearnFlip…”
+
+LearnFlip is **not notarized** with Apple (no paid Developer ID certificate yet). macOS shows this for any downloaded app that Apple has not reviewed. The app is built from this open-source repo on GitHub Actions.
+
+**To open the first time:**
+
+1. Open the `.dmg`, drag **LearnFlip** to **Applications**.
+2. In **Finder → Applications**, **right-click** `LearnFlip.app` → **Open** (do not double-click the first time).
+3. In the dialog, click **Open** again.
+
+If it still blocks, run in **Terminal**:
+
+```bash
+xattr -cr /Applications/LearnFlip.app
+open /Applications/LearnFlip.app
+```
+
+After the first successful launch, you can open it normally. To remove this step entirely, the project would need Apple Developer Program signing + notarization in CI.
 
 ## Versioning
 
